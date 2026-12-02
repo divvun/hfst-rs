@@ -819,14 +819,22 @@ pub fn print_splitlocs_r(
     let locs = splitlocs[bottom - depth].clone();
     for loc in locs.iter() {
         out[depth].clear();
-        print_reading_giellacg(loc, indent, true, &mut out[depth], s);
+        let (_, last_indent) = print_reading_giellacg(loc, indent, true, &mut out[depth], s);
         if depth == bottom {
             for buf in out.iter() {
                 // std::cerr << "DEBUGS 9 " << it->str() << std::endl;
                 let _ = outstream.write_all(buf);
             }
         } else {
-            print_splitlocs_r(outstream, splitlocs, bottom, depth + 1, indent + 1, out, s);
+            print_splitlocs_r(
+                outstream,
+                splitlocs,
+                bottom,
+                depth + 1,
+                last_indent + 1,
+                out,
+                s,
+            );
         }
     }
     // std::cerr << "DEBUGS X " << std::endl;
