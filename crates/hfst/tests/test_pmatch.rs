@@ -166,6 +166,67 @@ fn giellacg_input_preserves_multibyte_utf8() -> Result<(), hfst::error::Error> {
     Ok(())
 }
 
+#[test]
+fn giellacg_backtracking_nests_subreadings_from_each_location() {
+    use hfst::pmatch::Location;
+    use hfst::pmatch_tokenize::{TokenizeSettings, print_splitlocs_r};
+
+    let symbols = |lemma: &str, tag: &str| {
+        lemma
+            .chars()
+            .map(|c| c.to_string().into())
+            .chain(std::iter::once(tag.into()))
+            .collect::<Vec<_>>()
+    };
+    let adjective = Location {
+        output: "oktasaš A".into(),
+        input_symbol_strings: vec!["oktasaš".into()],
+        output_symbol_strings: symbols("oktasaš", " A"),
+        ..Location::default()
+    };
+    let mut noun_and_clitic = symbols("doaibma", " N");
+    let clitic_start = noun_and_clitic.len();
+    noun_and_clitic.extend(symbols("ge", " Pcle"));
+    let noun_with_clitic = Location {
+        output: "doaibma N ge Pcle".into(),
+        input_symbol_strings: vec![" doaimmaid".into(), "ge".into()],
+        output_symbol_strings: noun_and_clitic,
+        input_parts: vec![1],
+        output_parts: vec![clitic_start],
+        ..Location::default()
+    };
+    let unsplit_noun = Location {
+        output: "doaibma N".into(),
+        input_symbol_strings: vec![" doaimmaidge".into()],
+        output_symbol_strings: symbols("doaibma", " N"),
+        ..Location::default()
+    };
+    let splitlocs = vec![vec![adjective], vec![noun_with_clitic, unsplit_noun]];
+    let mut output = Vec::new();
+    let mut buffers = vec![Vec::new(); splitlocs.len()];
+
+    print_splitlocs_r(
+        &mut output,
+        &splitlocs,
+        splitlocs.len() - 1,
+        0,
+        1,
+        &mut buffers,
+        &TokenizeSettings::default(),
+    );
+
+    assert_eq!(
+        String::from_utf8(output).unwrap(),
+        concat!(
+            "\t\"ge\" Pcle \"<ge>\"\n",
+            "\t\t\"doaibma\" N \"< doaimmaid>\"\n",
+            "\t\t\t\"oktasaš\" A \"<oktasaš>\"\n",
+            "\t\"doaibma\" N \"< doaimmaidge>\"\n",
+            "\t\t\"oktasaš\" A \"<oktasaš>\"\n",
+        )
+    );
+}
+
 // [hfst/hfst#483] hfst-tokenize hung / went O(n^2) on large single input
 // sentences. Root cause: PmatchContainer::initialize_input segments the FIRST
 // grapheme once per input position, but did so by validating the WHOLE
