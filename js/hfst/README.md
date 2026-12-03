@@ -422,7 +422,8 @@ at the version `Cargo.lock` pins, and `npx`; `wasm-opt` is used when it is
 installed. The suite runs under Node, Bun, Deno and a headless Chromium, on a
 page and in a Web Worker. It compares every result of the main entry point
 with the native hfst library's, and every result of the compile entry point
-with what the hfst tools write or print of the same input.
+with what the hfst tools write or print of the same input. Without
+`--require-all`, a runtime that is not installed is skipped.
 `node js/bench/bench.mjs` measures the package against hfst-js and writes
 BENCHMARKS.md.
 

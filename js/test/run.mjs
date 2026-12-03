@@ -5,7 +5,7 @@
 //
 //   node js/build.mjs --test && node js/test/run.mjs [--runtime node|bun|deno|chromium]... [--require-all]
 //
-// Deno and Chromium are skipped with a message when they are not installed.
+// Bun, Deno and Chromium are skipped with a message when they are not installed.
 // --require-all, or HFST_JS_TEST_REQUIRE_ALL=1, fails the run instead, and
 // fails it when --runtime leaves any of the four out. HFST_JS_TEST_BROWSER
 // names the browser to run.
@@ -19,7 +19,7 @@
 // runner also serves each entry point's .wasm file over HTTP, so the suite
 // can start either from an http: URL and from a fetched Response.
 
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, join } from "node:path";
@@ -123,13 +123,29 @@ function runFile(runtime, path, args) {
   });
 }
 
+function installed(runtime) {
+  const probe = spawnSync(runtime, ["--version"], { stdio: "ignore" });
+  return probe.error === undefined && probe.status === 0;
+}
+
 const pkg = locate();
 const server = await serve(pkg);
 const base = `http://127.0.0.1:${server.address().port}`;
 let failures = 0;
 let runs = 0;
 const runtimes = chosenRuntimes(process.argv.slice(2));
+const required = requireAll(process.argv.slice(2));
 for (const runtime of runtimes.filter((name) => !PARITY_ONLY.includes(name))) {
+  if (!installed(runtime)) {
+    if (required) {
+      console.log(`not ok - ${runtime}: ${runtime} is not on PATH, and every runtime is required`);
+      runs += 1;
+      failures += 1;
+    } else {
+      console.log(`ok - ${runtime} # SKIP ${runtime} is not on PATH (--require-all makes this a failure)`);
+    }
+    continue;
+  }
   for (const path of unitTests()) {
     runs += 1;
     if (!(await runFile(runtime, path, []))) failures += 1;
@@ -157,7 +173,6 @@ for (const runtime of runtimes.filter((name) => !PARITY_ONLY.includes(name))) {
     }
   }
 }
-const required = requireAll(process.argv.slice(2));
 const parity = await runParityElsewhere({ runtimes, required, pkg, testBuild });
 runs += parity.runs;
 failures += parity.failures;
