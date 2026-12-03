@@ -15,9 +15,8 @@
 //! observable difference between the right answer and a stub. Sitting in this
 //! list with a reason is the only check such a method can get.
 //!
-//! Scope is every trait impl under `crates/*/src`, and the whole workspace
-//! currently holds seventeen. A new entry means a reviewer had to think; that is
-//! the point, and at this rate it is not a tax.
+//! Scope is every trait impl under `crates/*/src`. A new entry means a
+//! reviewer had to think; that is the point.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -156,6 +155,27 @@ const SANCTIONED: &[(&str, &str, &str, &str)] = &[
          and ignored), and applies_common_options above is false.",
     ),
     (
+        "crates/hfst-cli/src/tools/predict.rs",
+        "apply_io",
+        "{}",
+        "No UnaryIo / BinaryIo operand group to fold: the generator and the unit \
+         grammar come in through Sources' own options, which Sources::read \
+         opens. '-o' rides on CommonArgs and the shared path resolves it, since \
+         applies_common_options is left at its default.",
+    ),
+    (
+        "crates/hfst-cli/src/tools/predict_eval.rs",
+        "apply_io",
+        "{}",
+        "As predict: its inputs are Sources' options, and '-o' is CommonArgs'.",
+    ),
+    (
+        "crates/hfst-cli/src/tools/predict_model.rs",
+        "apply_io",
+        "{}",
+        "As predict: its inputs are Sources' options, and '-o' is CommonArgs'.",
+    ),
+    (
         "crates/hfst-python/src/log.rs",
         "record",
         "{}",
@@ -176,6 +196,32 @@ const SANCTIONED: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "crates/hfst-python/src/log.rs",
+        "exit",
+        "{}",
+        "As record: with no span ever made, none is exited.",
+    ),
+    (
+        "crates/hfst-swift-runtime/src/log.rs",
+        "record",
+        "{}",
+        "As hfst-python's collector: the forwarder keeps events alone, so \
+         `enabled` refuses every span callsite and no span is ever made whose \
+         values could be recorded.",
+    ),
+    (
+        "crates/hfst-swift-runtime/src/log.rs",
+        "record_follows_from",
+        "{}",
+        "As record: with no span ever made, no span can follow another.",
+    ),
+    (
+        "crates/hfst-swift-runtime/src/log.rs",
+        "enter",
+        "{}",
+        "As record: with no span ever made, none is entered.",
+    ),
+    (
+        "crates/hfst-swift-runtime/src/log.rs",
         "exit",
         "{}",
         "As record: with no span ever made, none is exited.",
