@@ -65,8 +65,12 @@ export async function collectUntil(done: () => boolean): Promise<boolean> {
   const gc: unknown =
     typeof bun === "object" && bun !== null ? Reflect.get(bun, "gc") : Reflect.get(globalThis, "gc");
   if (typeof gc !== "function") throw new Error("no gc(): run node with --expose-gc");
+  // Bun.gc(true) is a full, synchronous collection. V8's gc(true) is only a
+  // minor one, which never reaches an object already promoted to the old
+  // generation, so V8's is called without an argument.
+  const full = bun === undefined ? [] : [true];
   for (let round = 0; round < 50 && !done(); round += 1) {
-    Reflect.apply(gc, bun, [true]);
+    Reflect.apply(gc, bun, full);
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
   return done();
