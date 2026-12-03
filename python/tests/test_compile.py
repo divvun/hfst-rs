@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+import random
 import warnings
 from pathlib import Path
 
@@ -302,5 +303,8 @@ def test_options_are_frozen_and_checked_when_made() -> None:
 
 # [spec:hfst:req:python.compile/test]
 def test_compiling_releases_the_gil() -> None:
-    source = "[a:b | a:c | a:d | a:e | b:a | c:a]^6"
-    assert python_runs_during(lambda: [divvun_hfst.regex(source) for _ in range(5)]) > BUSY
+    # A union of 400 unrelated words takes tens of milliseconds to compile.
+    rng = random.Random(0)
+    words = ("".join(rng.choice("abcdefgh") for _ in range(10)) for _ in range(400))
+    source = " | ".join(f"{{{word}}}" for word in words)
+    assert python_runs_during(lambda: divvun_hfst.regex(source)) > BUSY

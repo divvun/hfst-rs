@@ -112,8 +112,9 @@ def test_pack_bhfst_packs_a_speller() -> None:
 
 
 # [spec:hfst:req:python.writers/test]
-def test_writing_releases_the_gil(fixtures: Fixtures) -> None:
-    many = divvun_hfst.load_transducer(fixtures.path("many.openfst-tropical.hfst"))
-    assert python_runs_during(
-        lambda: [many.to_bytes("optimized-lookup-weighted") for _ in range(5)]
-    ) > BUSY
+def test_writing_releases_the_gil() -> None:
+    # A chain of 100000 weighted arcs takes tens of milliseconds to pack.
+    states = 100_000
+    att = "".join(f"{i}\t{i + 1}\t{'abcd'[i % 4]}\t{'efgh'[i % 4]}\t0.5\n" for i in range(states))
+    chain = divvun_hfst.parse_att(f"{att}{states}\t0\n")
+    assert python_runs_during(lambda: chain.to_bytes("optimized-lookup-weighted")) > BUSY

@@ -16,7 +16,14 @@ BUSY = 1000
 def python_runs_during(work: Callable[[], object]) -> int:
     """How many times the calling thread gets round a Python loop while `work`
     runs in another thread. Work that holds the GIL from start to finish leaves
-    the loop next to no turns."""
+    the loop next to no turns.
+
+    The work must outlast the time this thread takes to wake, tens of
+    milliseconds on a busy machine, or it ends before the loop starts and
+    counts nothing whether it held the GIL or not. It should also be one long
+    call rather than many short ones: the interpreter hands the GIL over
+    between calls, so a run of calls that each held it would still let the
+    loop turn."""
     started = threading.Event()
 
     def run() -> None:
