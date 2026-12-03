@@ -87,6 +87,6 @@ fn exercise(format: Option<&str>) {
 #[test]
 fn subtract_routes_virtual_flags() {
     exercise(None);
-    #[cfg(feature = "foma")]
+    #[cfg(hfst_foma)]
     exercise(Some("foma"));
 }

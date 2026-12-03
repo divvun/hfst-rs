@@ -341,7 +341,7 @@ fn process_stream(
     // type parameter ([dec:hfst:monomorphic-backends]); OL streams were
     // rejected before this point.
     match output_type {
-        #[cfg(feature = "foma")]
+        #[cfg(hfst_foma)]
         ImplementationType::FOMA_TYPE => process_loop::<hfst::backend_foma::FomaTransducer>(
             common,
             options,

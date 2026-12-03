@@ -12,6 +12,9 @@ repository.workspace = true
 # them by invoked basename (symlink named hfst-<verb>) or subcommand.
 [features]
 default = ["foma"]
+# Asks for hfst's foma backend. The code goes by whether hfst has it (cfg
+# hfst_foma, set by build.rs), which something else in the build may also ask
+# for.
 foma = ["hfst/foma"]
 # Heap-profiling build: swaps mimalloc for dhat's allocator and brackets the
 # tool run with a dhat profiler (writes dhat-heap.json). Not for release use.

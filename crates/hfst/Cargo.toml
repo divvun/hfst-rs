@@ -4,6 +4,9 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
+# Links nothing: `links` is what lets build.rs tell the crates built on this one
+# which backends it has (see build.rs).
+links = "hfst-rs"
 
 [dependencies]
 hfst-openfst = { workspace = true }

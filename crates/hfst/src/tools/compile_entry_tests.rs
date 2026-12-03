@@ -237,7 +237,10 @@ fn xfst_sessions_are_set_as_the_tool_does() {
     };
     let session: XfstCompiler<StdVectorFst> = silent.session().expect("a session");
     assert!(!session.verbose);
-    let foma: XfstCompiler<crate::backend_foma::FomaTransducer> =
-        XfstOptions::default().session().expect("a foma session");
-    assert!(foma.verbose);
+    #[cfg(feature = "foma")]
+    {
+        let foma: XfstCompiler<crate::backend_foma::FomaTransducer> =
+            XfstOptions::default().session().expect("a foma session");
+        assert!(foma.verbose);
+    }
 }

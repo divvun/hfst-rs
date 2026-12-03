@@ -84,7 +84,7 @@ const FEATURES: &[Feature] = &[
     Feature {
         label: "foma",
         names: &["foma", "FOMA", "HAVE_FOMA"],
-        present: cfg!(feature = "foma"),
+        present: cfg!(hfst_foma),
     },
     Feature {
         label: "Unicode (ICU)",

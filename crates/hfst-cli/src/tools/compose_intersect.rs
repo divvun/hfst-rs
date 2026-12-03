@@ -218,7 +218,7 @@ fn compose_streams(
     // parameter ([dec:hfst:monomorphic-backends]); every read converts to
     // it, exactly as the C++ convert(output_type) calls did.
     match output_type {
-        #[cfg(feature = "foma")]
+        #[cfg(hfst_foma)]
         hfst::hfst_data_types::ImplementationType::FOMA_TYPE => {
             compose_streams_typed::<hfst::backend_foma::FomaTransducer>(
                 common,

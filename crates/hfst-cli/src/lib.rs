@@ -37,7 +37,7 @@ macro_rules! for_any {
             hfst::hfst_transducer::AnyTransducer::Tropical($t) => $body,
             hfst::hfst_transducer::AnyTransducer::OlW($t) => $body,
             hfst::hfst_transducer::AnyTransducer::OlU($t) => $body,
-            #[cfg(feature = "foma")]
+            #[cfg(hfst_foma)]
             hfst::hfst_transducer::AnyTransducer::Foma($t) => $body,
             hfst::hfst_transducer::AnyTransducer::Thfst($t) => $body,
         }
@@ -52,7 +52,7 @@ macro_rules! for_algebra {
     ($any:expr, $t:ident => $body:expr, else => $ol:expr) => {
         match $any {
             hfst::hfst_transducer::AnyTransducer::Tropical($t) => $body,
-            #[cfg(feature = "foma")]
+            #[cfg(hfst_foma)]
             hfst::hfst_transducer::AnyTransducer::Foma($t) => $body,
             _ => $ol,
         }
@@ -88,7 +88,7 @@ impl IntoAny
         hfst::hfst_transducer::AnyTransducer::OlU(self)
     }
 }
-#[cfg(feature = "foma")]
+#[cfg(hfst_foma)]
 impl IntoAny for hfst::hfst_transducer::HfstTransducer<hfst::backend_foma::FomaTransducer> {
     fn into_any(self) -> hfst::hfst_transducer::AnyTransducer {
         hfst::hfst_transducer::AnyTransducer::Foma(self)

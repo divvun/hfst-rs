@@ -109,7 +109,7 @@ fn binaryoperate_streams(
             (AnyTransducer::Tropical(f), AnyTransducer::Tropical(s)) => {
                 concatenate_pair(f, s, outstream)
             }
-            #[cfg(feature = "foma")]
+            #[cfg(hfst_foma)]
             (AnyTransducer::Foma(f), AnyTransducer::Foma(s)) => concatenate_pair(f, s, outstream),
             (f, s) => {
                 eprintln!(

@@ -33,6 +33,16 @@ fn main() {
     };
     println!("cargo:rustc-env=HFST_BUILD_REV={rev}");
     println!("cargo:rustc-env=HFST_BUILD_DATE={}", build_date());
+
+    // `hfst_foma`: the hfst this is built against has the foma backend. That
+    // is not the same as this crate's `foma` feature, since anything else in
+    // the build can turn on hfst's, and every match on AnyTransducer then has a
+    // Foma variant to cover.
+    println!("cargo::rustc-check-cfg=cfg(hfst_foma)");
+    println!("cargo:rerun-if-env-changed=DEP_HFST_RS_FOMA");
+    if std::env::var_os("DEP_HFST_RS_FOMA").is_some() {
+        println!("cargo::rustc-cfg=hfst_foma");
+    }
 }
 
 fn git(args: &[&str]) -> Option<String> {

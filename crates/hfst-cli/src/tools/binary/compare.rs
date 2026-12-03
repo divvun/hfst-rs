@@ -134,7 +134,7 @@ fn compare_streams(
             (AnyTransducer::Tropical(f), AnyTransducer::Tropical(s)) => {
                 Some(compare_pair(common, options, f, s))
             }
-            #[cfg(feature = "foma")]
+            #[cfg(hfst_foma)]
             (AnyTransducer::Foma(f), AnyTransducer::Foma(s)) => {
                 Some(compare_pair(common, options, f, s))
             }

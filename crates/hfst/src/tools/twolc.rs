@@ -2,7 +2,6 @@
 
 use crate::backend::AlgebraBackend;
 use crate::diag::{Diagnostic, DiagnosticSink};
-use crate::hfst_data_types::ImplementationType;
 use crate::hfst_output_stream::HfstOutputStream;
 use crate::twolc::TwolcCompiler;
 
@@ -69,7 +68,7 @@ pub fn compile_twolc(
 ) -> Result<Vec<Diagnostic>, Vec<Diagnostic>> {
     match out.get_type() {
         #[cfg(feature = "foma")]
-        ImplementationType::FOMA_TYPE => {
+        crate::hfst_data_types::ImplementationType::FOMA_TYPE => {
             store::<crate::backend_foma::FomaTransducer>(source, options, out, sink)
         }
         _ => store::<hfst_openfst::StdVectorFst>(source, options, out, sink),

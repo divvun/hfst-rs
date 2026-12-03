@@ -101,6 +101,6 @@ fn exercise(format: Option<&str>) {
 #[test]
 fn conjunct_routes_virtual_flags() {
     exercise(None);
-    #[cfg(feature = "foma")]
+    #[cfg(hfst_foma)]
     exercise(Some("foma"));
 }

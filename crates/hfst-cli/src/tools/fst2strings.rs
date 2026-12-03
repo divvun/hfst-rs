@@ -516,7 +516,7 @@ fn process_stream(
             hfst::hfst_transducer::AnyTransducer::Thfst(t) => {
                 process_one_ol(common, options, t, outstream)
             }
-            #[cfg(feature = "foma")]
+            #[cfg(hfst_foma)]
             hfst::hfst_transducer::AnyTransducer::Foma(t) => {
                 process_one_algebra(common, options, t, outstream)
             }

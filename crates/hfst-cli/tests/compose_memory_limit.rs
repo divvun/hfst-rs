@@ -59,7 +59,7 @@ fn build_missing_flag_operands(dir: &Path) -> (String, String) {
     (left_path, right_path)
 }
 
-#[cfg(feature = "foma")]
+#[cfg(hfst_foma)]
 fn build_foma_operands(dir: &Path) -> (String, String) {
     let left = dir.join("left-foma.hfst");
     let right = dir.join("right-foma.hfst");
@@ -375,7 +375,7 @@ fn flag_epsilon_spill_parity_and_cleanup() {
     );
 }
 
-#[cfg(feature = "foma")]
+#[cfg(hfst_foma)]
 #[test]
 // [spec:hfst:req:foma-transducer.hfst.implementations.foma-transducer.resource-controlled-compose/test]
 // [spec:hfst:req:virtual-flag-algebra.special-compose/test]

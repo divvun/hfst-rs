@@ -429,11 +429,11 @@ pub(super) fn execute(args: Vec<String>) -> ToolResult {
             run_compiler::<hfst_openfst::StdVectorFst>(&common, &options)
         }
         ImplementationType::FOMA_TYPE => {
-            #[cfg(feature = "foma")]
+            #[cfg(hfst_foma)]
             {
                 run_compiler::<hfst::backend_foma::FomaTransducer>(&common, &options)
             }
-            #[cfg(not(feature = "foma"))]
+            #[cfg(not(hfst_foma))]
             {
                 error(
                     &common,

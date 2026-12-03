@@ -1,7 +1,7 @@
 //! What the operation tools decide: conversions between types, the names
 //! they give their results, kill-paths' symbols and reweight's rules.
 
-use super::conversion::{ConversionNote, conversion_needed, convert_to_common_type};
+use super::conversion::{ConversionNote, conversion_needed};
 use super::kill_paths::{kill_paths, kill_symbols};
 use super::metadata::{hfst_set_formula, hfst_set_name, hfst_set_name_maybe_truncate};
 use super::reweight::{Reweighting, TsvError, finish_reweighted, weight_function};
@@ -35,7 +35,8 @@ fn a_pair_converts_to_one_type() {
     let foma = AnyTransducer::Tropical(regex("c"))
         .convert(FOMA_TYPE, "")
         .expect("foma");
-    let (first, second) = convert_to_common_type(foma, tropical).expect("converted");
+    let (first, second) =
+        super::conversion::convert_to_common_type(foma, tropical).expect("converted");
     assert_eq!(first.get_type(), TROPICAL_OPENFST_TYPE);
     assert_eq!(second.get_type(), TROPICAL_OPENFST_TYPE);
     assert!(is_language(&first, "c"));

@@ -42,10 +42,10 @@ fn require_openfst_succeeds() {
 #[test]
 fn require_foma_matches_the_build() {
     let (code, _, stderr) = info(&["-f", "foma"]);
-    let expected = if cfg!(feature = "foma") { 0 } else { 1 };
+    let expected = if cfg!(hfst_foma) { 0 } else { 1 };
     assert_eq!(
         code, expected,
-        "-f foma must reflect the foma feature. stderr: {stderr}"
+        "-f foma must reflect whether hfst has foma. stderr: {stderr}"
     );
 }
 
