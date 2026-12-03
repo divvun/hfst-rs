@@ -4,3 +4,11 @@
 # determinization) from hanging the whole run.
 [profile.default]
 slow-timeout = { period = "10s", terminate-after = 1 }
+
+# What CI runs. The slowest tests already take 7 to 8 s on a workstation, and
+# CI's agents are slower, so the cap there is 60 s (terminate-after = 3 ->
+# killed at 3 x 20s): a hang still fails the build. The run goes on past a
+# failure, so one build reports every failing test.
+[profile.ci]
+slow-timeout = { period = "20s", terminate-after = 3 }
+fail-fast = false
