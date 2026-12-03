@@ -132,11 +132,11 @@ impl HarmonizeUnknownAndIdentitySymbols {
             let mut identity_targets: Vec<(HfstState, f32)> = Vec::new();
             {
                 let coder = t.coder();
-                for j in 0..t.state_vector[s].len() {
-                    if t.state_vector[s][j].get_input_symbol(coder) == Self::identity {
-                        assert!(t.state_vector[s][j].get_output_symbol(coder) == Self::identity);
-                        let target = t.state_vector[s][j].get_target_state();
-                        let weight = t.state_vector[s][j].get_weight();
+                for transition in &t.state_vector[s] {
+                    if transition.get_input_symbol(coder) == Self::identity {
+                        assert!(transition.get_output_symbol(coder) == Self::identity);
+                        let target = transition.get_target_state();
+                        let weight = transition.get_weight();
                         identity_targets.push((target, weight));
                     }
                 }

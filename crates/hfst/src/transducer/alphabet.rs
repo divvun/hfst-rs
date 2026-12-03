@@ -153,20 +153,18 @@ impl TransducerAlphabet {
     // [spec:hfst:def:transducer.hfst-ol.transducer-alphabet.symbol-from-string-fn]
     // [spec:hfst:sem:transducer.hfst-ol.transducer-alphabet.symbol-from-string-fn]
     pub fn symbol_from_string(&self, symbol_string: &str) -> Option<SymbolNumber> {
-        for i in 0..self.symbol_table.len() {
-            if self.symbol_table[i] == symbol_string {
-                return Some(i as SymbolNumber);
-            }
-        }
-        None
+        self.symbol_table
+            .iter()
+            .position(|symbol| symbol == symbol_string)
+            .map(|i| i as SymbolNumber)
     }
 
     // [spec:hfst:def:transducer.hfst-ol.transducer-alphabet.build-string-symbol-map-fn]
     // [spec:hfst:sem:transducer.hfst-ol.transducer-alphabet.build-string-symbol-map-fn]
     pub fn build_string_symbol_map(&self) -> StringSymbolMap {
         let mut ss_map = StringSymbolMap::new();
-        for i in 0..self.symbol_table.len() {
-            ss_map.insert(self.symbol_table[i].clone(), i as SymbolNumber);
+        for (i, symbol) in self.symbol_table.iter().enumerate() {
+            ss_map.insert(symbol.clone(), i as SymbolNumber);
         }
         ss_map
     }
@@ -182,10 +180,7 @@ impl TransducerAlphabet {
         }
         let s = self.symbol_table[symbol as usize].as_bytes();
         // Check for Insert symbols like @I.something@ here
-        if s.len() >= 5 && s[0] == b'@' && s[1] == b'I' && s[2] == b'.' && s[s.len() - 1] == b'@' {
-            return true;
-        }
-        false
+        s.len() >= 5 && s.starts_with(b"@I.") && s.ends_with(b"@")
     }
 
     // [spec:hfst:def:transducer.hfst-ol.transducer-alphabet.is-meta-arc-fn]

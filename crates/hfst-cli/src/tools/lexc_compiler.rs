@@ -460,8 +460,8 @@ pub(super) fn execute(args: Vec<String>) -> ToolResult {
 
     // close buffers, we use streams
     verbose_print(&common, "Reading from ");
-    for i in 0..(options.lexccount as usize) {
-        verbose_print(&common, &format!("{}, ", options.lexcfilenames[i]));
+    for name in &options.lexcfilenames[..options.lexccount as usize] {
+        verbose_print(&common, &format!("{name}, "));
     }
     verbose_print(&common, &format!("writing to {}\n", common.output_filename));
     // here starts the buffer handling part

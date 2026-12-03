@@ -137,11 +137,11 @@ impl<T: IndexEntry> TransducerTable<T> {
 
 impl<T: TransitionEntry> TransducerTable<T> {
     pub fn display_transition(&self) {
-        for i in 0..self.table.len() {
+        for (i, entry) in self.table.iter().enumerate() {
             print!("{}", i);
             print!("/{}", i as u64 + TRANSITION_TARGET_TABLE_START as u64);
             print!(": ");
-            self.table[i].display();
+            entry.display();
         }
     }
 }

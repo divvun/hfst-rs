@@ -323,10 +323,7 @@ impl HfstTropicalTransducerTransitionData {
     // [spec:hfst:def:hfst-tropical-transducer-transition-data.hfst.implementations.hfst-tropical-transducer-transition-data.is-valid-symbol-fn]
     // [spec:hfst:sem:hfst-tropical-transducer-transition-data.hfst.implementations.hfst-tropical-transducer-transition-data.is-valid-symbol-fn]
     pub fn is_valid_symbol(symbol: &SymbolType) -> bool {
-        if symbol.is_empty() {
-            return false;
-        }
-        true
+        !symbol.is_empty()
     }
 
     // [spec:hfst:def:hfst-tropical-transducer-transition-data.hfst.implementations.hfst-tropical-transducer-transition-data.get-marker-fn]

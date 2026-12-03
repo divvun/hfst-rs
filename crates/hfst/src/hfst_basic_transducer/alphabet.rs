@@ -279,14 +279,7 @@ impl HfstBasicTransducer {
     // [spec:hfst:def:hfst-transition-graph.is-special-symbol-fn]
     // [spec:hfst:sem:hfst-transition-graph.is-special-symbol-fn]
     pub fn is_special_symbol(symbol: &str) -> bool {
-        if symbol.len() < 2 {
-            return false;
-        }
-        let bytes = symbol.as_bytes();
-        if bytes[0] == b'@' && bytes[1] == b'_' {
-            return true;
-        }
-        false
+        symbol.starts_with("@_")
     }
 
     // [spec:hfst:def:hfst-basic-transducer.hfst.implementations.hfst-basic-transducer.get-flags-fn]

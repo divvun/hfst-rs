@@ -462,13 +462,9 @@ impl<B: AlgebraBackend + FromAnyTransducer> XfstCompiler<B> {
 // [spec:hfst:def:xfst-compiler.hfst.xfst.is-special-symbol-fn]
 // [spec:hfst:sem:xfst-compiler.hfst.xfst.is-special-symbol-fn]
 fn is_special_symbol(s: &str) -> bool {
-    if s == crate::hfst_symbol_defs::internal_epsilon
+    s == crate::hfst_symbol_defs::internal_epsilon
         || s == crate::hfst_symbol_defs::internal_unknown
         || s == crate::hfst_symbol_defs::internal_identity
-    {
-        return true;
-    }
-    false
 }
 
 // [spec:hfst:def:xfst-compiler.hfst.xfst.is-unknown-or-identity-used-in-transducer-fn]

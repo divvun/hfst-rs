@@ -5935,6 +5935,14 @@ children (
                         kind @status
                         text "Todo → Done (nplan complete)"
                     }
+
+                    {
+                        at 2026-12-03T23:30:43.76941Z
+                        author "brendan@necessary.nu"
+                        kind @decision
+                        text "REVERSED 2026-12-04 by the operator: the 2026-08-15 decision above (no gate, no CI, checks stay manual) no longer holds.\n\nEvery Buildkite build of divvun/hfst-rs runs a ':rust: Checks' step, from divvun-actions pipelines/hfst-rs.ts: cargo fmt --check; cargo clippy --workspace --all-targets at the deny level Cargo.toml sets; clippy again without default features, over the workspace, over hfst with its tests, and over hfst-cli alone; and cargo nextest run --workspace under the ci profile of .config/nextest.toml. Nothing publishes unless the step passed. Green on main now means the build ran them.\n\nThe first run of the build without default features found what this node predicted: it had rotted again. hfst-embed's compile feature turns on hfst/foma, so in any build that has it (hfst-cli's own tests, the whole workspace) hfst had AnyTransducer::Foma while hfst-cli's arms for it, keyed on hfst-cli's own foma feature, were compiled out: five E0004s. hfst-cli now keys them on the hfst_foma cfg, which its build.rs sets from what hfst was built with (hfst publishes it through links = \"hfst-rs\" as DEP_HFST_RS_FOMA), so the arms follow the variant whatever turns it on. hfst's own tests had rotted the same way without foma, and are fixed too."
+                        after_done true
+                    }
                 )
             }
 

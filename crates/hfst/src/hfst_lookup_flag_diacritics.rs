@@ -216,14 +216,8 @@ impl FlagDiacriticTable {
             b'U' => {}
             _ => return false,
         }
-        if diacritic_string.rfind('.') == Some(2)
-            && bytes[1] != b'R'
-            && bytes[1] != b'D'
-            && bytes[1] != b'C'
-        {
-            return false;
-        }
-        true
+        // A flag with no value, whose last '.' is the one at 2, must be R, D or C.
+        diacritic_string.rfind('.') != Some(2) || matches!(bytes[1], b'R' | b'D' | b'C')
     }
 
     // [spec:hfst:def:hfst-lookup-flag-diacritics.flag-diacritic-table.set-positive-value-fn]

@@ -136,18 +136,31 @@ rule_versions (
     {id python.transducer, version 0}
     {id python.typed, version 0}
     {id python.writers, version 0}
+    {id swift.build, version 0}
+    {id swift.compile, version 0}
+    {id swift.compile-errors, version 0}
+    {id swift.compile-files, version 0}
+    {id swift.compile-parity, version 0}
+    {id swift.compile-product, version 1}
+    {id swift.compile-stack, version 0}
     {id swift.dhfst, version 0}
     {id swift.errors, version 0}
-    {id swift.linking, version 0}
+    {id swift.linking, version 1}
     {id swift.load, version 0}
-    {id swift.logging, version 0}
+    {id swift.logging, version 1}
     {id swift.lookup, version 0}
     {id swift.names, version 0}
+    {id swift.operations, version 0}
     {id swift.package, version 0}
+    {id swift.parity, version 0}
+    {id swift.platforms, version 0}
+    {id swift.registry, version 1}
     {id swift.runtime-product, version 0}
     {id swift.threads, version 0}
     {id swift.tokenise, version 0}
+    {id swift.transducer, version 0}
     {id swift.version, version 0}
+    {id swift.writers, version 0}
     {id table-residency.single-copy-load, version 0}
     {id table-residency.untrusted-size-fields, version 0}
     {id table-residency.views-not-copies, version 0}
@@ -1336,6 +1349,51 @@ impl_evidence (
     ), rule_versions_seen (
         {id xfst-cmd.replace-context-symbol, version 0}
     )}
+    {id swift-package.build, covered_rules (
+        swift.build
+        swift.linking
+        swift.platforms
+        swift.registry
+    ), covered_claims (
+        {impl_name swift-impl, rule swift.build}
+        {impl_name swift-impl, rule swift.linking}
+        {impl_name swift-impl, rule swift.platforms}
+        {impl_name swift-impl, rule swift.registry}
+    )}
+    {id swift-package.compile, covered_rules (
+        swift.compile
+        swift.compile-errors
+        swift.compile-files
+        swift.compile-product
+        swift.compile-stack
+        swift.operations
+        swift.threads
+        swift.transducer
+        swift.writers
+    ), covered_claims (
+        {impl_name swift-impl, rule swift.compile}
+        {impl_name swift-impl, rule swift.compile-errors}
+        {impl_name swift-impl, rule swift.compile-files}
+        {impl_name swift-impl, rule swift.compile-product}
+        {impl_name swift-impl, rule swift.operations}
+        {impl_name swift-impl, rule swift.transducer}
+        {impl_name swift-impl, rule swift.writers}
+        {impl_name target-impl, rule swift.compile}
+        {impl_name target-impl, rule swift.compile-errors}
+        {impl_name target-impl, rule swift.compile-files}
+        {impl_name target-impl, rule swift.compile-stack}
+        {impl_name target-impl, rule swift.operations}
+        {impl_name target-impl, rule swift.threads}
+        {impl_name target-impl, rule swift.transducer}
+        {impl_name target-impl, rule swift.writers}
+    )}
+    {id swift-package.parity, covered_rules (
+        swift.compile-parity
+        swift.parity
+    ), covered_claims (
+        {impl_name swift-impl, rule swift.compile-parity}
+        {impl_name swift-impl, rule swift.parity}
+    )}
     {id swift-package.runtime, covered_rules (
         swift.dhfst
         swift.errors
@@ -1710,50 +1768,5 @@ impl_evidence (
         {impl_name target-impl, rule xre-finalization.root-optimize}
     ), rule_versions_seen (
         {id xre-finalization.root-optimize, version 0}
-    )}
-    {id swift-package.build, covered_rules (
-        swift.build
-        swift.linking
-        swift.platforms
-        swift.registry
-    ), covered_claims (
-        {impl_name swift-impl, rule swift.build}
-        {impl_name swift-impl, rule swift.linking}
-        {impl_name swift-impl, rule swift.platforms}
-        {impl_name swift-impl, rule swift.registry}
-    )}
-    {id swift-package.compile, covered_rules (
-        swift.compile
-        swift.compile-errors
-        swift.compile-files
-        swift.compile-product
-        swift.compile-stack
-        swift.operations
-        swift.threads
-        swift.transducer
-        swift.writers
-    ), covered_claims (
-        {impl_name swift-impl, rule swift.compile}
-        {impl_name swift-impl, rule swift.compile-errors}
-        {impl_name swift-impl, rule swift.compile-files}
-        {impl_name swift-impl, rule swift.compile-product}
-        {impl_name swift-impl, rule swift.operations}
-        {impl_name swift-impl, rule swift.transducer}
-        {impl_name swift-impl, rule swift.writers}
-        {impl_name target-impl, rule swift.compile}
-        {impl_name target-impl, rule swift.compile-errors}
-        {impl_name target-impl, rule swift.compile-files}
-        {impl_name target-impl, rule swift.compile-stack}
-        {impl_name target-impl, rule swift.operations}
-        {impl_name target-impl, rule swift.threads}
-        {impl_name target-impl, rule swift.transducer}
-        {impl_name target-impl, rule swift.writers}
-    )}
-    {id swift-package.parity, covered_rules (
-        swift.compile-parity
-        swift.parity
-    ), covered_claims (
-        {impl_name swift-impl, rule swift.compile-parity}
-        {impl_name swift-impl, rule swift.parity}
     )}
 )
