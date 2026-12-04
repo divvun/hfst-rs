@@ -803,8 +803,8 @@ pub fn locate_fullmatch(
     loc_filtered
 }
 
-// [spec:hfst:def:pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn]
-// [spec:hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn]
+// [spec:hfst:def:pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn+1]
+// [spec:hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn+1]
 pub fn print_splitlocs_r(
     outstream: &mut dyn Write,
     splitlocs: &LocationVectorVector,

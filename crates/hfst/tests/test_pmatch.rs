@@ -166,6 +166,7 @@ fn giellacg_input_preserves_multibyte_utf8() -> Result<(), hfst::error::Error> {
     Ok(())
 }
 
+// [spec:hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn+1/test]
 #[test]
 fn giellacg_backtracking_nests_subreadings_from_each_location() {
     use hfst::pmatch::Location;

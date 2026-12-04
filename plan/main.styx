@@ -3260,6 +3260,15 @@ children (
                             }
                         )
                     }
+
+                    {
+                        id upstream-bugs.t2.giellacg-sibling-subreadings
+                        title "hfst-tokenise -g with backtracking: a word after a reading that splits into subreadings of its own came out as a sibling of that reading's last subreading, not nested under it, and CG-3 drops the later of two siblings (\"oktasaš\" lost from \"oktasaš doaimmaidge\"). print_splitlocs_r recursed with indent+1 rather than past the deepest subreading printed; upstream C++ has the same bug (PR divvun/hfst-rs#9)"
+                        kind @fix
+                        implements {
+                            target-impl ([spec:hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn])
+                        }
+                    }
                 )
             }
 
