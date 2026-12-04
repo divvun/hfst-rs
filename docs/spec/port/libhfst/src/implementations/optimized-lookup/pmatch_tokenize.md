@@ -564,7 +564,7 @@
 > [spec:hfst:def:pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn]
 > void
 
-> [spec:hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn]
+> [spec:hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn+1]
 > Recursively emits the cartesian product of the split-location analyses as
 > non-branching CG cohorts. Parameters: `splitlocs` (vector of LocationVectors,
 > one per split word), `bottom` (= last word index), `depth` (current recursion
@@ -574,12 +574,21 @@
 >   so depth 0 corresponds to the bottom/last word).
 > - For each `loc` in `locs`: clear `out.at(depth)` (reset its contents), then
 >   render this reading into it via `print_reading_giellacg(&loc, indent, true,
->   out.at(depth), s)`.
+>   out.at(depth), s)`, keeping the indent it returns, `last_indent`: the
+>   indent of the last subreading it printed.
 >   - If `depth == bottom` (we have a full assignment for every word), flush:
 >     iterate `out` front-to-back and write each buffer's string to `outstream`.
 >   - Otherwise recurse: `print_splitlocs_r(outstream, splitlocs, bottom, depth+1,
->     indent+1, out, s)`.
+>     last_indent+1, out, s)`.
 > Writes to `outstream`; mutates the shared `out` buffers as scratch space.
+>
+> PORT DIVERGENCE (nesting, deliberate): upstream recursed with `indent+1`. A
+> reading that splits into subreadings of its own ends deeper than it began, so
+> the next word came out at the same indent as that reading's own subreading,
+> as its sibling rather than nested under it, and CG-3 keeps only the first of
+> two sibling subreadings. Splitting "doaimmaidge" into "doaibma" + "ge" lost
+> the "oktasaš" before it from "oktasaš doaimmaidge". The next word now nests
+> under the deepest subreading printed.
 
 > [spec:hfst:def:pmatch-tokenize.hfst-ol-tokenize.process-input-fn]
 > void
