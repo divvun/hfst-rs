@@ -185,6 +185,10 @@ pub struct PmatchCore {
     /// load. `FdState::new` deep-copies the flag table, so every run state and
     /// every RTN frame clones this instead — a refcount bump on the table.
     pub(crate) flag_state_proto: FdState<SymbolNumber>,
+    /// What [`Self::has_multichar_input_symbols`] found, kept from its first
+    /// call. The scan walks every transition, and nothing it reads changes
+    /// once the core is shared, so every later run reuses the answer.
+    multichar_input: std::sync::OnceLock<bool>,
 }
 
 impl Default for PmatchCore {
@@ -280,6 +284,7 @@ impl SymbolAdmitter for PmatchCore {
     }
 
     fn admit(&mut self, symbol: Symbol) -> SymbolNumber {
+        self.multichar_input.take();
         self.alphabet.add_symbol(&symbol);
         self.encoder
             .as_mut()
@@ -305,6 +310,7 @@ impl PmatchCore {
             possible_first_symbols: Vec::new(),
             props: PmatchProperties::new(),
             flag_state_proto: FdState::new_default(),
+            multichar_input: std::sync::OnceLock::new(),
         }
     }
 
@@ -603,6 +609,7 @@ impl PmatchCore {
             name.to_string(),
         ));
         if !self.alphabet.has_rtn(name) {
+            self.multichar_input.take();
             self.alphabet.add_rtn(pmatch_rtn, name);
         } else {
             // C++ does 'delete rtn;' here (note: deletes the *argument*, not the
@@ -697,6 +704,12 @@ impl PmatchCore {
     // longest-match segmentation is needed. Exclusionary lists (`Exc`) are not:
     // they are character-class constructs that match by exclusion.
     pub fn has_multichar_input_symbols(&self) -> bool {
+        *self
+            .multichar_input
+            .get_or_init(|| self.scan_multichar_input_symbols())
+    }
+
+    fn scan_multichar_input_symbols(&self) -> bool {
         let table_len = self.alphabet.get_symbol_table().len();
         let multichar: Vec<bool> = (0..table_len)
             .map(|i| self.is_multichar_text_symbol(i as SymbolNumber))
