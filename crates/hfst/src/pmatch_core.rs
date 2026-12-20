@@ -185,6 +185,10 @@ pub struct PmatchCore {
     /// load. `FdState::new` deep-copies the flag table, so every run state and
     /// every RTN frame clones this instead — a refcount bump on the table.
     pub(crate) flag_state_proto: FdState<SymbolNumber>,
+    /// What [`Self::has_multichar_input_symbols`] found, kept from its first
+    /// call. The scan walks every transition, and nothing it reads changes
+    /// once the core is shared, so every later run reuses the answer.
+    multichar_input: std::sync::OnceLock<bool>,
 }
 
 impl Default for PmatchCore {
@@ -280,6 +284,7 @@ impl SymbolAdmitter for PmatchCore {
     }
 
     fn admit(&mut self, symbol: Symbol) -> SymbolNumber {
+        self.multichar_input.take();
         self.alphabet.add_symbol(&symbol);
         self.encoder
             .as_mut()
@@ -305,6 +310,7 @@ impl PmatchCore {
             possible_first_symbols: Vec::new(),
             props: PmatchProperties::new(),
             flag_state_proto: FdState::new_default(),
+            multichar_input: std::sync::OnceLock::new(),
         }
     }
 
@@ -313,7 +319,26 @@ impl PmatchCore {
     // explicit PmatchContainer(std::istream &) — reads a binary pmatch archive:
     // the TOP transducer followed by any UNCOMPOSE L/R nets and RTN sub-nets.
     pub fn from_stream(is: &mut dyn std::io::BufRead) -> crate::error::Result<PmatchCore> {
-        use crate::transducer::{TransducerAlphabet, TransducerHeader};
+        // The archive's tables stay in its bytes, so the archive is read whole
+        // first. Reading stops at the end of the stream either way.
+        let mut bytes = Vec::new();
+        is.read_to_end(&mut bytes)
+            .map_err(|e| crate::err!(Hfst, format!("could not read the pmatch archive: {e}")))?;
+        // A stream of unknown length grows the buffer past the archive, and
+        // the core keeps the buffer for as long as it lives.
+        // [spec:hfst:req:table-residency.single-copy-load]
+        bytes.shrink_to_fit();
+        PmatchCore::from_bytes(bytes)
+    }
+
+    /// The pmatch archive in `bytes`, as [`Self::from_stream`] reads it. Its
+    /// tables stay in `bytes`, which the core keeps.
+    // [spec:hfst:req:table-residency.archive-tables]
+    pub fn from_bytes(bytes: Vec<u8>) -> crate::error::Result<PmatchCore> {
+        use crate::transducer::{SharedBytesReader, TransducerAlphabet, TransducerHeader};
+        use std::io::BufRead;
+        let mut reader = SharedBytesReader::new(bytes);
+        let is = &mut reader;
         let mut c = PmatchCore::new();
         let mut properties = PmatchContainer::parse_hfst3_header(is)?;
         let transducer_name: String;
@@ -419,9 +444,9 @@ impl PmatchCore {
         ));
         // [spec:hfst:req:table-residency.single-copy-load]
         let (indices, transitions) = toplevel.into_weighted_tables()?.into_tables();
-        let top = PmatchTransducer::new_from_vectors(
-            transitions.into_vector(),
-            indices.into_vector(),
+        let top = PmatchTransducer::new_from_entries(
+            transitions.into_vector().into_iter(),
+            indices.into_vector().into_iter(),
             &c.alphabet,
             "TOP".to_string(),
         );
@@ -526,9 +551,9 @@ impl PmatchCore {
             ));
             // [spec:hfst:req:table-residency.single-copy-load]
             let (indices, transitions) = harmonized_tmp.into_weighted_tables()?.into_tables();
-            let top_pt = PmatchTransducer::new_from_vectors(
-                transitions.into_vector(),
-                indices.into_vector(),
+            let top_pt = PmatchTransducer::new_from_entries(
+                transitions.into_vector().into_iter(),
+                indices.into_vector().into_iter(),
                 &c.alphabet,
                 "TOP".to_string(),
             );
@@ -554,9 +579,9 @@ impl PmatchCore {
                 // [spec:hfst:req:table-residency.single-copy-load]
                 let (indices, transitions) = harmonized_tmp.into_weighted_tables()?.into_tables();
                 let name = transducer.get_name();
-                let rtn = PmatchTransducer::new_from_vectors(
-                    transitions.into_vector(),
-                    indices.into_vector(),
+                let rtn = PmatchTransducer::new_from_entries(
+                    transitions.into_vector().into_iter(),
+                    indices.into_vector().into_iter(),
                     &c.alphabet,
                     name.clone(),
                 );
@@ -573,18 +598,18 @@ impl PmatchCore {
         rtn: &crate::transducer::Transducer,
         name: &str,
     ) -> crate::error::Result<()> {
-        // The argument is borrowed and outlives the call, so the copy the
-        // copy_*_table pair makes is the one copy this construction needs.
+        // The argument is borrowed and outlives the call, so the packed
+        // tables built from its entries are the one copy this construction
+        // needs.
         // [spec:hfst:req:table-residency.single-copy-load]
-        let transitions = rtn.copy_transitionw_table()?;
-        let indices = rtn.copy_windex_table()?;
-        let pmatch_rtn = Box::new(PmatchTransducer::new_from_vectors(
-            transitions.into_vector(),
-            indices.into_vector(),
+        let pmatch_rtn = Box::new(PmatchTransducer::new_from_entries(
+            rtn.transitionw_entries()?,
+            rtn.windex_entries()?,
             &self.alphabet,
             name.to_string(),
         ));
         if !self.alphabet.has_rtn(name) {
+            self.multichar_input.take();
             self.alphabet.add_rtn(pmatch_rtn, name);
         } else {
             // C++ does 'delete rtn;' here (note: deletes the *argument*, not the
@@ -679,6 +704,12 @@ impl PmatchCore {
     // longest-match segmentation is needed. Exclusionary lists (`Exc`) are not:
     // they are character-class constructs that match by exclusion.
     pub fn has_multichar_input_symbols(&self) -> bool {
+        *self
+            .multichar_input
+            .get_or_init(|| self.scan_multichar_input_symbols())
+    }
+
+    fn scan_multichar_input_symbols(&self) -> bool {
         let table_len = self.alphabet.get_symbol_table().len();
         let multichar: Vec<bool> = (0..table_len)
             .map(|i| self.is_multichar_text_symbol(i as SymbolNumber))
@@ -725,5 +756,47 @@ impl PmatchCore {
             }
         }
         false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::file_resolver::{FileResolver, MemoryFiles};
+    use crate::hfst_data_types::ImplementationType;
+    use crate::hfst_output_stream::HfstOutputStream;
+    use crate::pmatch_compiler::{PmatchCompiler, write_archive};
+
+    /// The archive `hfst pmatch2fst` compiles `source` to.
+    fn archive(source: &str) -> Vec<u8> {
+        let mut compiler = PmatchCompiler::<hfst_openfst::StdVectorFst>::new();
+        let mut definitions = compiler.compile(source).expect("compiles");
+        let files = MemoryFiles::default();
+        let file = files.create("archive").expect("a file");
+        let mut out = HfstOutputStream::from_writer(file, ImplementationType::HFST_OLW_TYPE, true)
+            .expect("a stream");
+        let wrote = write_archive(&mut definitions, &mut out, false, &mut std::io::sink())
+            .expect("written");
+        assert!(wrote, "the source defines TOP");
+        out.close();
+        files.get("archive").expect("the archive was written")
+    }
+
+    // [spec:hfst:req:table-residency.archive-tables/test]
+    // The core looks up in the buffer it was handed, every net of it.
+    #[test]
+    fn an_archive_read_from_bytes_keeps_its_tables_in_them() {
+        let bytes = archive("define Animal {cat} ;\ndefine TOP Ins(Animal) EndTag(Animal) ;\n");
+        let buffer = bytes.as_ptr();
+        let core = PmatchCore::from_bytes(bytes).expect("reads");
+        let top = core.toplevel.as_deref().expect("a TOP");
+        assert!(top.transition_table.is_in(buffer));
+        assert!(top.index_table.is_in(buffer));
+        let rtns: Vec<_> = core.alphabet.rtns.iter().flatten().collect();
+        assert!(!rtns.is_empty(), "Ins() makes a net of its own");
+        for rtn in rtns {
+            assert!(rtn.transition_table.is_in(buffer));
+            assert!(rtn.index_table.is_in(buffer));
+        }
     }
 }

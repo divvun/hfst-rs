@@ -32,6 +32,7 @@ mod graph;
 mod header;
 mod lookup;
 mod lookup_types;
+mod packed_table;
 mod table_io;
 mod tables;
 mod transition;
@@ -46,6 +47,7 @@ pub use lookup_types::{
     DoubleTape, STransition, StringWeightPair, SymbolPair, Tape, WeightedDoubleTape,
     utf8_sequence_length,
 };
+pub(crate) use packed_table::{PackedTable, SharedBytesReader};
 pub use tables::{
     TableEntry, TransducerTable, TransducerTables, TransducerTablesInterface, UnweightedTables,
     WeightedTables,

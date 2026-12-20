@@ -48,7 +48,7 @@ impl Tokeniser {
 // [spec:hfst:req:javascript.tokenise]
 /// The tokeniser in pmatch container bytes, as `hfst pmatch2fst` writes them.
 #[wasm_bindgen(js_name = readTokeniser)]
-pub fn read_tokeniser(bytes: &[u8]) -> Result<Tokeniser, GlueError> {
+pub fn read_tokeniser(bytes: Vec<u8>) -> Result<Tokeniser, GlueError> {
     Ok(Tokeniser {
         container: tokenise::read_tokeniser(bytes, &crate::PACKAGE)?,
     })

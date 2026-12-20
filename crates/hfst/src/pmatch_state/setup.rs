@@ -65,6 +65,15 @@ impl PmatchContainer {
         )))
     }
 
+    /// The pmatch archive in `bytes`, as [`Self::new_from_stream`] reads it.
+    /// Its tables stay in `bytes`, so loading copies none of them.
+    // [spec:hfst:req:table-residency.archive-tables]
+    pub fn new_from_bytes(bytes: Vec<u8>) -> crate::error::Result<PmatchContainer> {
+        Ok(PmatchContainer::from_core(Arc::new(
+            PmatchCore::from_bytes(bytes)?,
+        )))
+    }
+
     // PmatchContainer(Transducer *t)
     pub fn new_from_transducer(
         toplevel: crate::transducer::Transducer,

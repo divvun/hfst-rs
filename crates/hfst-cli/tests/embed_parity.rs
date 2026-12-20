@@ -1161,8 +1161,8 @@ fn pmatch_reports_what_the_tool_prints() {
         argv.extend(args.iter().copied());
         argv.push(archive);
         let expected = tool(&argv, text.as_bytes());
-        let mut container =
-            hfst_embed::tokenise::read_tokeniser(&bytes, &PACKAGE).expect("the container reads");
+        let mut container = hfst_embed::tokenise::read_tokeniser(bytes.clone(), &PACKAGE)
+            .expect("the container reads");
         let mut printed = String::new();
         for (_, result) in pmatch(&mut container, text, &options) {
             match result {

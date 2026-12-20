@@ -595,7 +595,7 @@ fn container() -> hfst::pmatch::PmatchContainer {
         .expect("the archive writes");
     stream.close();
     let bytes = files.get("archive").expect("written");
-    crate::tokenise::read_tokeniser(&bytes, &crate::TEST_PACKAGE).expect("reads")
+    crate::tokenise::read_tokeniser(bytes, &crate::TEST_PACKAGE).expect("reads")
 }
 
 // [spec:hfst:req:embed.operations/test]
@@ -929,8 +929,9 @@ fn pmatch_scripts_without_an_archive_fail() {
         memory(&[]),
     )
     .expect("an archive");
-    let mut tokeniser = crate::tokenise::read_tokeniser(&archive.value, &crate::TEST_PACKAGE)
-        .expect("the archive reads");
+    let mut tokeniser =
+        crate::tokenise::read_tokeniser(archive.value.clone(), &crate::TEST_PACKAGE)
+            .expect("the archive reads");
     let located = pmatch(
         &mut tokeniser,
         "a cat",

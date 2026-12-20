@@ -189,6 +189,6 @@ impl Tokeniser {
 /// `readTokeniser` reads it.
 #[uniffi::export]
 pub fn read_tokeniser(bytes: Vec<u8>) -> Result<Arc<Tokeniser>, GlueError> {
-    let container = tokenise::read_tokeniser(&bytes, &PACKAGE)?;
+    let container = tokenise::read_tokeniser(bytes, &PACKAGE)?;
     Ok(Arc::new(Tokeniser::from_core(container.core())))
 }

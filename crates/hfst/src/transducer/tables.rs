@@ -7,6 +7,8 @@ use super::*;
 pub trait TableEntry {
     const SIZE: usize;
     fn from_bytes(p: &[u8]) -> Self;
+    /// Append the entry's `SIZE` bytes, the layout `from_bytes` reads.
+    fn pack(&self, out: &mut Vec<u8>);
 }
 
 // [spec:hfst:def:transducer.hfst-ol.transducer-table]

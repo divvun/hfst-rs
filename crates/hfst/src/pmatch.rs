@@ -14,16 +14,15 @@
 //! the run state as a parameter.
 
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 use icu::segmenter::GraphemeClusterSegmenter;
 
 use crate::hfst_flag_diacritics::{FdState, FdTable};
 use crate::pmatch_core::PmatchCore;
 use crate::transducer::{
-    NO_COUNTER, NO_SYMBOL_NUMBER, NO_TABLE_INDEX, SymbolNumber, SymbolNumberVector,
-    TRANSITION_TARGET_TABLE_START, TransducerAlphabet, TransitionTableIndex, TransitionW,
-    TransitionWIndex, Weight, WeightedDoubleTape,
+    NO_COUNTER, NO_SYMBOL_NUMBER, NO_TABLE_INDEX, PackedTable, SharedBytesReader, SymbolNumber,
+    SymbolNumberVector, TRANSITION_TARGET_TABLE_START, TransducerAlphabet, TransitionTableIndex,
+    TransitionW, TransitionWIndex, Weight, WeightedDoubleTape,
 };
 
 pub use crate::pmatch_state::PmatchContainer;
@@ -242,16 +241,16 @@ impl ContextMatchedTrap {
 }
 
 // [spec:hfst:def:pmatch.hfst-ol.pmatch-transducer]
-// Nothing here changes after the archive is read. The tables are held behind an
-// 'Arc' so the core they sit in can be shared across threads, and the walk state
-// the C++ kept alongside them — the local-variable stack — lives on the walk
+// Nothing here changes after the archive is read. The tables stay in the
+// archive's bytes, which every net read from it shares, and the walk state the
+// C++ kept alongside them — the local-variable stack — lives on the walk
 // instead, which is what lets an RTN return re-enter a net that is already
 // running higher up the Rust stack without cloning it. [hfst/hfst#354]
 // [spec:hfst:req:lookup-run-state.pmatch-shared-core]
 pub struct PmatchTransducer {
     pub(crate) name: String,
-    pub(crate) transition_table: Arc<Vec<TransitionW>>,
-    pub(crate) index_table: Arc<Vec<TransitionWIndex>>,
+    pub(crate) transition_table: PackedTable<TransitionW>,
+    pub(crate) index_table: PackedTable<TransitionWIndex>,
     pub(crate) orig_symbol_count: SymbolNumber,
     // NOTE: no 'alphabet' and no 'core' back-references; the engine methods
     // receive the core and the run state as parameters.
