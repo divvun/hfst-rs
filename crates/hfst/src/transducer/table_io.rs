@@ -6,34 +6,50 @@ impl<T: TransducerTablesInterface> Transducer<T> {
     // [spec:hfst:def:transducer.hfst-ol.transducer.copy-windex-table-fn]
     // [spec:hfst:sem:transducer.hfst-ol.transducer.copy-windex-table-fn]
     pub fn copy_windex_table(&self) -> crate::error::Result<TransducerTable<TransitionWIndex>> {
-        if !self.get_header().probe_flag(HeaderFlag::Weighted) {
-            crate::bail!(TransducerHasWrongType);
-        }
-        let mut another = TransducerTable::new();
-        for i in 0..self.get_header().index_table_size() {
-            another.append(TransitionWIndex::new_values(
-                self.tbl().get_index_input(i),
-                self.tbl().get_index_target(i),
-            ));
-        }
-        Ok(another)
+        Ok(TransducerTable {
+            table: self.windex_entries()?.collect(),
+        })
     }
     // [spec:hfst:def:transducer.hfst-ol.transducer.copy-transitionw-table-fn]
     // [spec:hfst:sem:transducer.hfst-ol.transducer.copy-transitionw-table-fn]
     pub fn copy_transitionw_table(&self) -> crate::error::Result<TransducerTable<TransitionW>> {
+        Ok(TransducerTable {
+            table: self.transitionw_entries()?.collect(),
+        })
+    }
+
+    /// The weighted index entries, rebuilt one at a time, for a caller that
+    /// keeps them in a table of its own rather than in a copy of this one.
+    pub fn windex_entries(
+        &self,
+    ) -> crate::error::Result<impl ExactSizeIterator<Item = TransitionWIndex> + '_> {
         if !self.get_header().probe_flag(HeaderFlag::Weighted) {
             crate::bail!(TransducerHasWrongType);
         }
-        let mut another = TransducerTable::new();
-        for i in 0..self.get_header().target_table_size() {
-            another.append(TransitionW::new_values(
+        Ok((0..self.get_header().index_table_size()).map(|i| {
+            TransitionWIndex::new_values(
+                self.tbl().get_index_input(i),
+                self.tbl().get_index_target(i),
+            )
+        }))
+    }
+
+    /// The weighted transition entries, rebuilt one at a time, as
+    /// [`Self::windex_entries`] rebuilds the index entries.
+    pub fn transitionw_entries(
+        &self,
+    ) -> crate::error::Result<impl ExactSizeIterator<Item = TransitionW> + '_> {
+        if !self.get_header().probe_flag(HeaderFlag::Weighted) {
+            crate::bail!(TransducerHasWrongType);
+        }
+        Ok((0..self.get_header().target_table_size()).map(|i| {
+            TransitionW::new_values(
                 self.tbl().get_transition_input(i),
                 self.tbl().get_transition_output(i),
                 self.tbl().get_transition_target(i),
                 self.tbl().get_weight(i),
-            ));
-        }
-        Ok(another)
+            )
+        }))
     }
 
     /// The weighted table pair, moved out of a transducer the caller owns.

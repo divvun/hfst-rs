@@ -380,10 +380,11 @@ pub fn check_format_options(options: &Bound<'_, PyAny>) -> PyResult<()> {
 
 // [spec:hfst:req:python.load+1]
 // [spec:hfst:req:python.threads+1]
-/// Reads a tokeniser from `data` without the GIL.
-fn read(py: Python<'_>, data: &[u8]) -> PyResult<Tokeniser> {
+/// Reads a tokeniser from the bytes `data` gives, getting them and reading
+/// them without the GIL.
+fn read(py: Python<'_>, data: impl FnOnce() -> Vec<u8> + Send) -> PyResult<Tokeniser> {
     let read = without_gil(py, || {
-        tokenise::read_tokeniser(data, &crate::PACKAGE).map(|run| run.core())
+        tokenise::read_tokeniser(data(), &crate::PACKAGE).map(|run| run.core())
     })?;
     let core = read.map_err(|error| format_error(py, error))?;
     Ok(Tokeniser { core })
@@ -397,7 +398,7 @@ fn read(py: Python<'_>, data: &[u8]) -> PyResult<Tokeniser> {
 /// package does not make.
 #[pyfunction]
 pub fn read_tokeniser(py: Python<'_>, data: PyBackedBytes) -> PyResult<Tokeniser> {
-    read(py, &data)
+    read(py, move || data.to_vec())
 }
 
 // [spec:hfst:req:python.load+1]
@@ -406,5 +407,5 @@ pub fn read_tokeniser(py: Python<'_>, data: PyBackedBytes) -> PyResult<Tokeniser
 #[pyfunction]
 pub fn load_tokeniser(py: Python<'_>, path: PathBuf) -> PyResult<Tokeniser> {
     let data = read_file(py, &path)?;
-    read(py, &data)
+    read(py, move || data)
 }

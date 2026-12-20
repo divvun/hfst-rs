@@ -51,12 +51,14 @@ pub fn output_format(name: &str) -> Option<OutputFormat> {
 /// The tokeniser in pmatch container bytes: a weighted optimized-lookup
 /// stream whose first transducer is named TOP, as `hfst pmatch2fst` writes,
 /// as a run over the container. A caller that wants more runs at once makes
-/// them over its core with [`PmatchContainer::from_core`].
-pub fn read_tokeniser(bytes: &[u8], package: &Package) -> Result<PmatchContainer, Error> {
+/// them over its core with [`PmatchContainer::from_core`]. The container keeps
+/// `bytes` and looks up in its tables where they are, so they are not copied.
+// [spec:hfst:req:table-residency.archive-tables]
+pub fn read_tokeniser(bytes: Vec<u8>, package: &Package) -> Result<PmatchContainer, Error> {
     if bytes.is_empty() {
         return Err(stream::empty());
     }
-    let member = stream::member(bytes, package)?;
+    let member = stream::member(&bytes, package)?;
     if member.format != Format::OptimizedLookupWeighted {
         return Err(not_a_container(&format!(
             "its first transducer is {}, and a pmatch container holds optimized-lookup-weighted ones",
@@ -72,8 +74,7 @@ pub fn read_tokeniser(bytes: &[u8], package: &Package) -> Result<PmatchContainer
         }
         None => return Err(not_a_container("its first transducer is not named TOP")),
     }
-    let mut cursor = bytes;
-    PmatchContainer::new_from_stream(&mut cursor).map_err(stream::read_error)
+    PmatchContainer::new_from_bytes(bytes).map_err(stream::read_error)
 }
 
 fn not_a_container(why: &str) -> Error {
@@ -438,7 +439,7 @@ mod tests {
     }
 
     fn load(bytes: &[u8]) -> Result<PmatchContainer, Error> {
-        read_tokeniser(bytes, &crate::TEST_PACKAGE)
+        read_tokeniser(bytes.to_vec(), &crate::TEST_PACKAGE)
     }
 
     fn location(input: &[&str], output: &str, weight: Weight) -> Location {

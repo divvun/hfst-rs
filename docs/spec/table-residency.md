@@ -32,6 +32,14 @@ existing corrupt-header defence kept intact.
 > Constructing a runtime transducer from an already-loaded one MUST add at most
 > the one copy being constructed.
 
+> [spec:hfst:req:table-residency.archive-tables]
+> A pmatch archive read from bytes, or read whole from a stream, MUST keep its
+> tables in those bytes, laid out as on disk, and decode an entry when it is
+> read. Loading MUST copy no table, so a loaded tokeniser holds about as much
+> as its archive, the archive's other sections included. Decoding one entry
+> when it is read is not a copy of the table. A table that does not come from
+> an archive, such as one a compile builds, is packed into the same layout.
+
 > [spec:hfst:req:table-residency.views-not-copies]
 > Read access to a loaded table MUST be by reference. An owned copy MUST only
 > be produced by an operation whose name says so at the call site — a consuming

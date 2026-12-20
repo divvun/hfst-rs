@@ -105,6 +105,7 @@ impl Transition {
 
 impl TableEntry for Transition {
     const SIZE: usize = 2 * 2 + 4;
+    #[inline]
     fn from_bytes(p: &[u8]) -> Self {
         // Little-endian per hfst/hfst#328 (see module docs).
         Transition {
@@ -112,6 +113,11 @@ impl TableEntry for Transition {
             output_symbol: u16::from_le_bytes([p[2], p[3]]),
             target_index: u32::from_le_bytes([p[4], p[5], p[6], p[7]]),
         }
+    }
+    fn pack(&self, out: &mut Vec<u8>) {
+        out.extend_from_slice(&self.input_symbol.to_le_bytes());
+        out.extend_from_slice(&self.output_symbol.to_le_bytes());
+        out.extend_from_slice(&self.target_index.to_le_bytes());
     }
 }
 
@@ -219,12 +225,17 @@ impl TableEntry for TransitionW {
     const SIZE: usize = 2 * 2 + 4 + 4;
     // [spec:hfst:def:transducer.hfst-ol.transition-w.transition-w-fn]
     // [spec:hfst:sem:transducer.hfst-ol.transition-w.transition-w-fn]
+    #[inline]
     fn from_bytes(p: &[u8]) -> Self {
         // Little-endian per hfst/hfst#328 (see module docs).
         TransitionW {
             base: Transition::from_bytes(p),
             transition_weight: f32::from_le_bytes([p[8], p[9], p[10], p[11]]),
         }
+    }
+    fn pack(&self, out: &mut Vec<u8>) {
+        self.base.pack(out);
+        out.extend_from_slice(&self.transition_weight.to_le_bytes());
     }
 }
 

@@ -124,12 +124,17 @@ impl Default for TransitionIndex {
 
 impl TableEntry for TransitionIndex {
     const SIZE: usize = 2 + 4; // sizeof(SymbolNumber) + sizeof(TransitionTableIndex)
+    #[inline]
     fn from_bytes(p: &[u8]) -> Self {
         // Little-endian per hfst/hfst#328 (see module docs).
         TransitionIndex {
             input_symbol: u16::from_le_bytes([p[0], p[1]]),
             first_transition_index: u32::from_le_bytes([p[2], p[3], p[4], p[5]]),
         }
+    }
+    fn pack(&self, out: &mut Vec<u8>) {
+        out.extend_from_slice(&self.input_symbol.to_le_bytes());
+        out.extend_from_slice(&self.first_transition_index.to_le_bytes());
     }
 }
 
@@ -231,10 +236,14 @@ impl Default for TransitionWIndex {
 
 impl TableEntry for TransitionWIndex {
     const SIZE: usize = 2 + 4;
+    #[inline]
     fn from_bytes(p: &[u8]) -> Self {
         TransitionWIndex {
             base: TransitionIndex::from_bytes(p),
         }
+    }
+    fn pack(&self, out: &mut Vec<u8>) {
+        self.base.pack(out);
     }
 }
 
