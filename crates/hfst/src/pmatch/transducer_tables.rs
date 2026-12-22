@@ -1,6 +1,8 @@
 //! Reading a PmatchTransducer's tables and walking their entries.
 
 use super::*;
+use crate::pmatch::archive::{Archive, read_table};
+use crate::transducer::{TransducerHeader, WeightedTables};
 
 // ==================== PmatchTransducer (impl from workflow body agent) ====================
 #[allow(dead_code)]
@@ -9,10 +11,9 @@ impl PmatchTransducer {
     // [spec:hfst:def:pmatch.hfst-ol.pmatch-transducer.pmatch-transducer-fn]
     // [spec:hfst:sem:pmatch.hfst-ol.pmatch-transducer.pmatch-transducer-fn]
     // ctor from istream
-    pub fn new_from_stream(
-        is: &mut dyn std::io::BufRead,
-        index_table_size: TransitionTableIndex,
-        transition_table_size: TransitionTableIndex,
+    pub(crate) fn new_from_archive(
+        archive: &mut dyn Archive,
+        header: &TransducerHeader,
         alphabet: &PmatchAlphabet,
         name: String,
     ) -> crate::error::Result<PmatchTransducer> {
@@ -24,18 +25,10 @@ impl PmatchTransducer {
                 "pmatch archive is truncated: the transducer's tables end early"
             )
         };
-        // Both tables come off disk in one batched pass each, so a size field
-        // inflated by corruption stops at the short read instead of asking the
-        // allocator for the whole claim up front.
-        let index_table =
-            crate::transducer::TransducerTable::<TransitionWIndex>::read_from(is, index_table_size)
-                .map_err(|_| truncated())?;
-        let transition_table =
-            crate::transducer::TransducerTable::<TransitionW>::read_from(is, transition_table_size)
-                .map_err(|_| truncated())?;
-        // [spec:hfst:req:table-residency.single-copy-load]
-        let index_table = index_table.into_vector();
-        let transition_table = transition_table.into_vector();
+        let index_table: EntryTable<TransitionWIndex> =
+            read_table(archive, header.index_table_size()).ok_or_else(truncated)?;
+        let transition_table: EntryTable<TransitionW> =
+            read_table(archive, header.target_table_size()).ok_or_else(truncated)?;
 
         // The runtime indexes the alphabet's parallel per-symbol vectors
         // (printability, capture tags, symbol lists, RTNs) with symbol numbers
@@ -66,25 +59,30 @@ impl PmatchTransducer {
 
         Ok(PmatchTransducer {
             name,
-            transition_table: Arc::new(transition_table),
-            index_table: Arc::new(index_table),
+            transition_table,
+            index_table,
             orig_symbol_count,
         })
     }
 
     // ctor from vectors
-    pub fn new_from_vectors(
-        transition_vector: Vec<TransitionW>,
-        index_vector: Vec<TransitionWIndex>,
+    // [spec:hfst:req:table-residency.single-copy-load]
+    pub(crate) fn new_from_tables(
+        tables: &WeightedTables,
         alphabet: &PmatchAlphabet,
         name: String,
     ) -> PmatchTransducer {
         let orig_symbol_count = u32::try_from(alphabet.get_symbol_table().len())
             .expect("value out of u32 range") as SymbolNumber;
+        let (indices, transitions) = tables.tables();
         PmatchTransducer {
             name,
-            transition_table: Arc::new(transition_vector),
-            index_table: Arc::new(index_vector),
+            transition_table: EntryTable::of(transitions.as_slice(), |entry, bytes| {
+                entry.write(bytes, true)
+            }),
+            index_table: EntryTable::of(indices.as_slice(), |entry, bytes| {
+                entry.write(bytes, true)
+            }),
             orig_symbol_count,
         }
     }
@@ -96,8 +94,8 @@ impl PmatchTransducer {
     /// the walk is driven by targets read off disk, so "past the end" has to
     /// answer like that terminator rather than index raw.
     #[inline]
-    pub(crate) fn transition_at(&self, i: TransitionTableIndex) -> Option<&TransitionW> {
-        self.transition_table.get(i as usize)
+    pub(crate) fn transition_at(&self, i: TransitionTableIndex) -> Option<TransitionW> {
+        self.transition_table.get(i)
     }
 
     /// The index entry at `i`, or `None` past the end of the table.
@@ -111,20 +109,8 @@ impl PmatchTransducer {
     /// handed to the runtime). C++ read past the vector and got a non-matching
     /// entry; `None` is that same answer, made explicit.
     #[inline]
-    pub(crate) fn index_at(&self, i: TransitionTableIndex) -> Option<&TransitionWIndex> {
-        self.index_table.get(i as usize)
-    }
-
-    #[inline]
-    pub(crate) fn transition_input(&self, i: TransitionTableIndex) -> SymbolNumber {
-        self.transition_at(i)
-            .map_or(NO_SYMBOL_NUMBER, |t| t.get_input_symbol())
-    }
-
-    #[inline]
-    pub(crate) fn transition_output(&self, i: TransitionTableIndex) -> SymbolNumber {
-        self.transition_at(i)
-            .map_or(NO_SYMBOL_NUMBER, |t| t.get_output_symbol())
+    pub(crate) fn index_at(&self, i: TransitionTableIndex) -> Option<TransitionWIndex> {
+        self.index_table.get(i)
     }
 
     #[inline]

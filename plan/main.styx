@@ -7285,6 +7285,15 @@ children (
                     }
                 )
             }
+
+            {
+                id runtime-residency.tables-in-place
+                title "Read a pmatch archive's tables in place, out of bytes the caller holds. The mapped-tables node was retired in 2026-09 because one shared copy cost 246 MiB once; se's tokeniser takes 388 MB of private memory in every program that runs its grammar pipeline, for bytes that lie uncompressed in a memory map of the bundle already. PmatchCore::from_bytes takes the owner of the bytes, and entries are decoded as they are looked up, at any alignment and without unsafe code"
+                kind @perf
+                implements {
+                    target-impl ([spec:hfst:req:table-residency.in-place])
+                }
+            }
         )
         log (
             {

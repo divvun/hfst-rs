@@ -21,10 +21,12 @@
 
 use std::collections::BTreeMap;
 
+use bytes::{Buf, Bytes};
 use tracing::warn;
 
 use crate::hfst_data_types::Symbol;
 use crate::hfst_flag_diacritics::FdState;
+use crate::pmatch::archive::{Archive, Streamed};
 use crate::pmatch::{
     PmatchAlphabet, PmatchContainer, PmatchTransducer, SpecialSymbol, nByte_grapheme,
     nByte_grapheme_bytes,
@@ -210,11 +212,31 @@ impl PmatchCore {
         }
     }
 
+    /// Reads a pmatch archive from a stream, copying its tables out of it.
     // [spec:hfst:def:pmatch.hfst-ol.pmatch-container.pmatch-container-fn]
     // [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.pmatch-container-fn]
+    pub fn from_stream(is: &mut dyn std::io::BufRead) -> crate::error::Result<PmatchCore> {
+        PmatchCore::from_archive(&mut Streamed(is))
+    }
+
+    /// Reads a pmatch archive in place: its transition and index tables, nearly
+    /// all of it, are looked up in `archive` for as long as the core lives, and
+    /// only the alphabet and what is built from it take memory of their own.
+    ///
+    /// `archive` is whatever holds the bytes, such as a memory map, a
+    /// `Vec<u8>` or an `Arc<[u8]>`. Every table entry is checked here, once, so
+    /// loading reads the whole of a map, and what is read of it later has to be
+    /// what was checked: a match over a file that has changed may panic.
+    // [spec:hfst:req:table-residency.in-place]
+    pub fn from_bytes<A: AsRef<[u8]> + Send + 'static>(
+        archive: A,
+    ) -> crate::error::Result<PmatchCore> {
+        PmatchCore::from_archive(&mut Bytes::from_owner(archive).reader())
+    }
+
     // explicit PmatchContainer(std::istream &) — reads a binary pmatch archive:
     // the TOP transducer followed by any UNCOMPOSE L/R nets and RTN sub-nets.
-    pub fn from_stream(is: &mut dyn std::io::BufRead) -> crate::error::Result<PmatchCore> {
+    fn from_archive(is: &mut dyn Archive) -> crate::error::Result<PmatchCore> {
         use crate::transducer::{TransducerAlphabet, TransducerHeader};
         let mut c = PmatchCore::new();
         let mut properties = PmatchContainer::parse_hfst3_header(is)?;
@@ -262,13 +284,7 @@ impl PmatchCore {
             let initial = properties["initial-symbols"].clone();
             c.collect_first_symbols(&initial);
         }
-        let top = PmatchTransducer::new_from_stream(
-            is,
-            header.index_table_size(),
-            header.target_table_size(),
-            &c.alphabet,
-            "TOP".to_string(),
-        )?;
+        let top = PmatchTransducer::new_from_archive(is, &header, &c.alphabet, "TOP".to_string())?;
         c.toplevel = Some(Box::new(top));
         // C++ loops 'while (inputstream.good())' reading further archive members,
         // breaking when parse_hfst3_header throws TransducerHeaderException. A
@@ -289,10 +305,9 @@ impl PmatchCore {
             } else {
                 let rtn_header = TransducerHeader::read_from(is)?;
                 let _dummy = TransducerAlphabet::read_from(is, rtn_header.symbol_count(), true)?;
-                let rtn = PmatchTransducer::new_from_stream(
+                let rtn = PmatchTransducer::new_from_archive(
                     is,
-                    rtn_header.index_table_size(),
-                    rtn_header.target_table_size(),
+                    &rtn_header,
                     &c.alphabet,
                     transducer_name.clone(),
                 )?;
@@ -319,11 +334,8 @@ impl PmatchCore {
             c.alphabet.get_symbol_table(),
             c.orig_symbol_count,
         ));
-        // [spec:hfst:req:table-residency.single-copy-load]
-        let (indices, transitions) = toplevel.into_weighted_tables()?.into_tables();
-        let top = PmatchTransducer::new_from_vectors(
-            transitions.into_vector(),
-            indices.into_vector(),
+        let top = PmatchTransducer::new_from_tables(
+            toplevel.weighted_tables()?,
             &c.alphabet,
             "TOP".to_string(),
         );
@@ -426,11 +438,8 @@ impl PmatchCore {
                 c.alphabet.get_symbol_table(),
                 c.orig_symbol_count,
             ));
-            // [spec:hfst:req:table-residency.single-copy-load]
-            let (indices, transitions) = harmonized_tmp.into_weighted_tables()?.into_tables();
-            let top_pt = PmatchTransducer::new_from_vectors(
-                transitions.into_vector(),
-                indices.into_vector(),
+            let top_pt = PmatchTransducer::new_from_tables(
+                harmonized_tmp.weighted_tables()?,
                 &c.alphabet,
                 "TOP".to_string(),
             );
@@ -453,12 +462,9 @@ impl PmatchCore {
                     "",
                     Some(harmonizer_ol),
                 )?;
-                // [spec:hfst:req:table-residency.single-copy-load]
-                let (indices, transitions) = harmonized_tmp.into_weighted_tables()?.into_tables();
                 let name = transducer.get_name();
-                let rtn = PmatchTransducer::new_from_vectors(
-                    transitions.into_vector(),
-                    indices.into_vector(),
+                let rtn = PmatchTransducer::new_from_tables(
+                    harmonized_tmp.weighted_tables()?,
                     &c.alphabet,
                     name.clone(),
                 );
@@ -475,14 +481,8 @@ impl PmatchCore {
         rtn: &crate::transducer::Transducer,
         name: &str,
     ) -> crate::error::Result<()> {
-        // The argument is borrowed and outlives the call, so the copy the
-        // copy_*_table pair makes is the one copy this construction needs.
-        // [spec:hfst:req:table-residency.single-copy-load]
-        let transitions = rtn.copy_transitionw_table()?;
-        let indices = rtn.copy_windex_table()?;
-        let pmatch_rtn = Box::new(PmatchTransducer::new_from_vectors(
-            transitions.into_vector(),
-            indices.into_vector(),
+        let pmatch_rtn = Box::new(PmatchTransducer::new_from_tables(
+            rtn.weighted_tables()?,
             &self.alphabet,
             name.to_string(),
         ));

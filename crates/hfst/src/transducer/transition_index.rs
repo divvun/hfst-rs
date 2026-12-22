@@ -124,6 +124,7 @@ impl Default for TransitionIndex {
 
 impl TableEntry for TransitionIndex {
     const SIZE: usize = 2 + 4; // sizeof(SymbolNumber) + sizeof(TransitionTableIndex)
+    #[inline]
     fn from_bytes(p: &[u8]) -> Self {
         // Little-endian per hfst/hfst#328 (see module docs).
         TransitionIndex {
@@ -231,6 +232,7 @@ impl Default for TransitionWIndex {
 
 impl TableEntry for TransitionWIndex {
     const SIZE: usize = 2 + 4;
+    #[inline]
     fn from_bytes(p: &[u8]) -> Self {
         TransitionWIndex {
             base: TransitionIndex::from_bytes(p),

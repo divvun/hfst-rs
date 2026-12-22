@@ -118,6 +118,7 @@ rule_versions (
     {id hfst:req:swift.transducer, version 0}
     {id hfst:req:swift.version, version 0}
     {id hfst:req:swift.writers, version 0}
+    {id hfst:req:table-residency.in-place, version 0}
     {id hfst:req:table-residency.single-copy-load, version 0}
     {id hfst:req:table-residency.untrusted-size-fields, version 0}
     {id hfst:req:table-residency.views-not-copies, version 0}
@@ -412,6 +413,7 @@ derived_priorities (
     {id quality-burndown.split-twolc, priority 1, derived_at 2026-10-06T21:03:19.004443Z}
     {id quality-burndown.split-xfst-compiler, priority 1, derived_at 2026-10-06T21:03:19.004443Z}
     {id replace-context-any-symbol, priority 0, derived_at 2026-10-06T21:03:19.004443Z}
+    {id runtime-residency.tables-in-place, priority 0, derived_at 2026-12-22T08:38:49.578489Z}
     {id rustfst-determinize-table, priority 0, derived_at 2026-08-18T11:19:03.814367Z}
     {id rustfst-lazy-demutex, priority 1, derived_at 2026-08-18T11:19:03.814367Z}
     {id rustfst-lazy-direct-materialize, priority 2, derived_at 2026-08-18T11:19:03.814367Z}
@@ -1365,6 +1367,13 @@ impl_evidence (
         {impl_name target-impl, rule hfst:sem:xfst-cmd.replace-context-symbol}
     ), rule_versions_seen (
         {id hfst:sem:xfst-cmd.replace-context-symbol, version 0}
+    )}
+    {id runtime-residency.tables-in-place, covered_rules (
+        hfst:req:table-residency.in-place
+    ), covered_claims (
+        {impl_name target-impl, rule hfst:req:table-residency.in-place}
+    ), rule_versions_seen (
+        {id hfst:req:table-residency.in-place, version 0}
     )}
     {id swift-package.build, covered_rules (
         hfst:req:swift.build

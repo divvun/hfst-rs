@@ -105,6 +105,7 @@ impl Transition {
 
 impl TableEntry for Transition {
     const SIZE: usize = 2 * 2 + 4;
+    #[inline]
     fn from_bytes(p: &[u8]) -> Self {
         // Little-endian per hfst/hfst#328 (see module docs).
         Transition {
@@ -219,6 +220,7 @@ impl TableEntry for TransitionW {
     const SIZE: usize = 2 * 2 + 4 + 4;
     // [spec:hfst:def:transducer.hfst-ol.transition-w.transition-w-fn]
     // [spec:hfst:sem:transducer.hfst-ol.transition-w.transition-w-fn]
+    #[inline]
     fn from_bytes(p: &[u8]) -> Self {
         // Little-endian per hfst/hfst#328 (see module docs).
         TransitionW {
