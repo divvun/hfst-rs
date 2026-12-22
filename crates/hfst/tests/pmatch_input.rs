@@ -536,3 +536,39 @@ fn any_text_comes_back_in_either_mode() -> Result<(), String> {
     }
     came_back(step())
 }
+
+// [spec:hfst:req:pmatch-input.any-stack/test]
+// [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.try-recurse-fn+1/test]
+#[test]
+fn a_long_word_fits_any_stack() -> Result<(), String> {
+    fn step() -> Vec<Trip> {
+        let core = compiled("Define TOP Lst({ab})+ EndTag(w) ;\n").core();
+        // Within the recursion the archive allows, and past it.
+        [4_000, 6_000]
+            .into_iter()
+            .map(|length| {
+                let given = "ab".repeat(length / 2);
+                let core = core.clone();
+                let text = given.clone();
+                let matched = std::thread::Builder::new()
+                    .stack_size(2 * 1024 * 1024)
+                    .spawn(move || {
+                        PmatchContainer::from_core(core)
+                            .locate(&text, 0.0, INFINITE_WEIGHT)
+                            .iter()
+                            .map(|l| l[0].input.as_str())
+                            .collect()
+                    })
+                    .map(|thread| thread.join());
+                Trip {
+                    given,
+                    back: match matched {
+                        Ok(Ok(back)) => back,
+                        _ => "the thread did not end by itself".to_owned(),
+                    },
+                }
+            })
+            .collect()
+    }
+    came_back(step())
+}

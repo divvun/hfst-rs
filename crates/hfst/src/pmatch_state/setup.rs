@@ -35,6 +35,7 @@ impl PmatchContainer {
             profile_mode: false,
             single_codepoint_tokenization: false,
             recursion_depth_left: core.props.max_recursion as u32,
+            recursion: Recursion::Allowed,
             max_time: 0.0,
             start_clock: None,
             call_counter: 0,

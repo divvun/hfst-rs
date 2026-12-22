@@ -125,41 +125,42 @@ pub const MAX_PATH_LENGTH: usize = 1000;
 pub const MAX_PATH_LENGTH: usize = 15_000;
 
 // [spec:hfst:req:embed.no-panic]
-/// Run `run` on the stack a compile is given: natively on a thread of
-/// [`COMPILE_STACK_SIZE`], under the `tracing` dispatcher the caller is
-/// under, and on wasm32, which has no threads, where it is. A panic in `run`
-/// is resumed here. Should the thread not start, `run` runs where it is.
+/// Run `run` on the stack a compile is given, as [`on_stack`] does.
 pub fn on_compile_stack<T: Send>(run: impl FnOnce() -> T + Send) -> T {
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        let dispatch = tracing::dispatcher::get_default(|d| d.clone());
-        // A thread that fails to start drops what it was to run, so `run`
-        // waits here for whichever of the two takes it.
-        let slot = std::sync::Mutex::new(Some(run));
-        let take = || {
-            slot.lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .take()
-        };
-        let ran = std::thread::scope(|scope| {
-            std::thread::Builder::new()
-                .stack_size(COMPILE_STACK_SIZE)
-                .spawn_scoped(scope, || {
-                    take().map(|run| tracing::dispatcher::with_default(&dispatch, run))
-                })
-                .ok()
-                .map(|thread| thread.join())
-        });
-        match ran {
-            Some(Ok(Some(value))) => value,
-            Some(Err(panic)) => std::panic::resume_unwind(panic),
-            Some(Ok(None)) | None => {
-                take().expect("a compile thread that did not start left `run` behind")()
-            }
-        }
+    on_stack(COMPILE_STACK_SIZE, run)
+}
+
+/// Run `run` on a stack of `size` bytes: natively on a thread of its own,
+/// under the `tracing` dispatcher the caller is under, and on wasm32, which
+/// has no threads, where it is. A panic in `run` is resumed here. Should the
+/// thread not start, `run` runs where it is.
+pub(crate) fn on_stack<T: Send>(size: usize, run: impl FnOnce() -> T + Send) -> T {
+    if cfg!(target_arch = "wasm32") {
+        return run();
     }
-    #[cfg(target_arch = "wasm32")]
-    run()
+    let dispatch = tracing::dispatcher::get_default(|d| d.clone());
+    // A thread that fails to start drops what it was to run, so `run` waits
+    // here for whichever of the two takes it.
+    let slot = std::sync::Mutex::new(Some(run));
+    let take = || {
+        slot.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take()
+    };
+    let ran = std::thread::scope(|scope| {
+        std::thread::Builder::new()
+            .stack_size(size)
+            .spawn_scoped(scope, || {
+                take().map(|run| tracing::dispatcher::with_default(&dispatch, run))
+            })
+            .ok()
+            .map(|thread| thread.join())
+    });
+    match ran {
+        Some(Ok(Some(value))) => value,
+        Some(Err(panic)) => std::panic::resume_unwind(panic),
+        Some(Ok(None)) | None => take().expect("a thread that did not start left `run` behind")(),
+    }
 }
 
 // The stack is the thread's, so the count of how much of it the compiles on

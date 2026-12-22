@@ -75,3 +75,13 @@ that carries one stray mark into unanalysed text.
 > canonically equivalent ones alike. The run MAY forget them between texts and
 > MUST NOT let the number of distinct ones it has read, in one text or over its
 > life, change the text that comes back.
+
+## However long a word
+
+> [spec:hfst:req:pmatch-input.any-stack]
+> Natively, no text may overflow the stack of the thread it is matched on, from
+> 2 MB up. A match recurses along the paths it follows, as deep as the archive
+> allows, so one that goes deeper than the caller's stack may hold MUST be tried
+> again on a stack sized by what the archive allows, and answer as it would have
+> on a caller's stack large enough. Past what the archive allows, a token is not
+> matched whole, and its text comes back in pieces.

@@ -1071,10 +1071,12 @@
 > [spec:hfst:def:pmatch.hfst-ol.pmatch-container.try-recurse-fn]
 > bool try_recurse(void)
 
-> [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.try-recurse-fn]
+> [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.try-recurse-fn+1]
 > `try_recurse()`. If recursion_depth_left > 0, decrement it (--) and return
 > true (recursion permitted, budget consumed). Otherwise return false (budget
-> exhausted). No other side effects.
+> exhausted). While a match is tried on the caller's stack, an exhausted budget
+> also marks it as too deep, after which every call returns false until it is
+> given up ([spec:hfst:req:pmatch-input.any-stack]).
 
 > [spec:hfst:def:pmatch.hfst-ol.pmatch-container.uncompose-fn]
 > void

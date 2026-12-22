@@ -3304,6 +3304,15 @@ children (
                             )
                         }
                     }
+
+                    {
+                        id upstream-bugs.t2.pmatch-long-word-stack
+                        title "A word of some 3,500 letters, or a repeated compound of a few hundred, overflows the 2 MB stack of divvun-runtime's tokeniser thread and ends the program: a match recurses along its path, about 650 bytes a level in a release build, and the archives allow 5,000 levels. A match is tried with 1,000 levels on the caller's stack and, when it goes deeper, again on a stack sized by what the archive allows. Upstream C++ recurses the same way and is saved by the 8 MB of a main thread"
+                        kind @fix
+                        implements {
+                            target-impl ([spec:hfst:req:pmatch-input.any-stack])
+                        }
+                    }
                 )
             }
 

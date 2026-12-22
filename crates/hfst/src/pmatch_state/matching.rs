@@ -1,6 +1,18 @@
 //! The top-level match loop and the best-candidate state it keeps.
 
 use super::*;
+use crate::depth::{COMPILE_STACK_SIZE, on_stack};
+
+/// How many levels of recursion a match is tried with on the caller's stack.
+/// A level takes up to 1 KB in an optimized build, so this many leave a 2 MB
+/// thread, the least Rust gives one, half its stack.
+// [spec:hfst:req:pmatch-input.any-stack]
+const SHALLOW: u32 = 1000;
+
+/// The stack a deeper match is given for each level it may take. An
+/// unoptimized build's frames are several times as large, and the stack is only
+/// reserved, so it costs what is used of it.
+const LEVEL_STACK: usize = 8 * 1024;
 
 impl PmatchContainer {
     // [spec:hfst:def:pmatch.hfst-ol.pmatch-container.has-unsatisfied-rtns-fn]
@@ -69,7 +81,7 @@ impl PmatchContainer {
             let old_input_pos = input_pos;
             self.match_pos = input_pos;
             // toplevel->match(input_pos, tape_pos);
-            PmatchWalk::entering(&core, toplevel).do_match(input_pos, tape_pos, self);
+            self.match_from(&core, toplevel, input_pos, tape_pos);
             if self.candidate_found() {
                 // We got some output
                 if self.props.locate_mode {
@@ -161,6 +173,51 @@ impl PmatchContainer {
             ls.push(nonmatching);
             self.locations.push(ls);
         }
+    }
+
+    /// Tries a match, and tries it again on a stack of its own if it turns out
+    /// to recurse deeper than the caller's may hold.
+    // [spec:hfst:req:pmatch-input.any-stack]
+    fn match_from(
+        &mut self,
+        core: &PmatchCore,
+        net: &PmatchTransducer,
+        input_pos: u32,
+        tape_pos: u32,
+    ) {
+        let allowed = self.recursion_depth_left;
+        if allowed <= SHALLOW {
+            PmatchWalk::entering(core, net).do_match(input_pos, tape_pos, self);
+            return;
+        }
+        // What an attempt leaves behind, and the next one starts from.
+        let best = (self.best_input_pos, self.best_weight);
+        let best_captures = self.best_captures.clone();
+        let running_weight = self.running_weight;
+        let counters = self.counters.clone();
+
+        self.recursion_depth_left = SHALLOW;
+        self.recursion = Recursion::Shallow;
+        PmatchWalk::entering(core, net).do_match(input_pos, tape_pos, self);
+        let recursion = std::mem::replace(&mut self.recursion, Recursion::Allowed);
+        self.recursion_depth_left = allowed;
+        if recursion != Recursion::TooDeep {
+            return;
+        }
+
+        self.tape.inner.clear();
+        self.tape_locations.clear();
+        self.best_result.inner.clear();
+        (self.best_input_pos, self.best_weight) = best;
+        self.best_captures = best_captures;
+        self.running_weight = running_weight;
+        self.counters = counters;
+        let size = (allowed as usize)
+            .saturating_mul(LEVEL_STACK)
+            .min(COMPILE_STACK_SIZE);
+        on_stack(size, || {
+            PmatchWalk::entering(core, net).do_match(input_pos, tape_pos, self);
+        });
     }
 
     // [spec:hfst:def:pmatch.hfst-ol.pmatch-container.match-fn]

@@ -53,6 +53,18 @@ pub(crate) type EpsilonVisitKey = (SymbolNumber, TransitionTableIndex, u32, u8, 
 // [spec:hfst:sem:pmatch-input.copied-text]
 pub(crate) const COPIED: SymbolNumber = NO_SYMBOL_NUMBER;
 
+/// What it means that a match has no levels of recursion left.
+// [spec:hfst:req:pmatch-input.any-stack]
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Recursion {
+    /// The archive allows no more: the match goes on without what lies deeper.
+    Allowed,
+    /// The caller's stack may hold no more: the match has to be tried again.
+    Shallow,
+    /// A shallow match got that far, and is being given up.
+    TooDeep,
+}
+
 /// Characters read during a run that the container's alphabet has no symbol
 /// for.
 ///
@@ -116,6 +128,7 @@ pub struct PmatchContainer {
     pub(crate) profile_mode: bool,
     pub(crate) single_codepoint_tokenization: bool,
     pub(crate) recursion_depth_left: u32,
+    recursion: Recursion,
     // An optional time limit for operations
     pub(crate) max_time: f64,
     // When we started work
