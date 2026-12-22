@@ -9,7 +9,9 @@ use hfst::hfst_output_stream::HfstOutputStream;
 use hfst::pmatch::PmatchContainer;
 use hfst::pmatch_compiler::{PmatchCompiler, write_archive};
 use hfst::pmatch_core::PmatchCore;
-use hfst::transducer::INFINITE_WEIGHT;
+use hfst::transducer::{
+    INFINITE_WEIGHT, TableEntry, Transition, TransitionIndex, TransitionW, TransitionWIndex,
+};
 use hfst_openfst::StdVectorFst;
 
 /// What `hfst pmatch2fst` writes for `grammar`.
@@ -134,41 +136,41 @@ fn broken_archives_are_refused_alike() -> Result<(), String> {
     agree(step())
 }
 
-/// How long an archive's bytes are, how many the core over them allocated, and
-/// how many hold on to the bytes while it lives and after.
-struct Held {
-    archive: usize,
-    allocated: u64,
-    during: usize,
-    after: usize,
-}
-
-fn only_the_bytes_are_held(held: Vec<Held>) -> Result<(), String> {
-    let mut before = None;
-    for Held {
-        archive,
-        allocated,
-        during,
-        after,
-    } in held
-    {
-        if (during, after) != (2, 1) {
-            return Err(format!("{during} held the bytes, and {after} after"));
-        }
-        // The archives differ in their tables alone.
-        if before.is_some_and(|b: u64| allocated > b + 1024) {
-            return Err(format!(
-                "{allocated} bytes allocated for an archive of {archive}, {before:?} for a smaller"
-            ));
-        }
-        before = Some(allocated);
-    }
-    Ok(())
-}
-
 // [spec:hfst:req:table-residency.in-place/test]
 #[test]
 fn a_core_in_place_holds_no_table() -> Result<(), String> {
+    /// How long an archive's bytes are, how many the core over them allocated, and
+    /// how many hold on to the bytes while it lives and after.
+    struct Held {
+        archive: usize,
+        allocated: u64,
+        during: usize,
+        after: usize,
+    }
+
+    fn only_the_bytes_are_held(held: Vec<Held>) -> Result<(), String> {
+        let mut before = None;
+        for Held {
+            archive,
+            allocated,
+            during,
+            after,
+        } in held
+        {
+            if (during, after) != (2, 1) {
+                return Err(format!("{during} held the bytes, and {after} after"));
+            }
+            // The archives differ in their tables alone.
+            if before.is_some_and(|b: u64| allocated > b + 1024) {
+                return Err(format!(
+                    "{allocated} bytes allocated for an archive of {archive}, {before:?} for a smaller"
+                ));
+            }
+            before = Some(allocated);
+        }
+        Ok(())
+    }
+
     fn step() -> Vec<Held> {
         // Ten words over one alphabet, of ten letters each and then a thousand.
         [10, 1_000]
@@ -205,4 +207,67 @@ fn a_core_in_place_holds_no_table() -> Result<(), String> {
             .collect()
     }
     only_the_bytes_are_held(step())
+}
+
+// [spec:hfst:sem:transducer.hfst-ol.transition-w.transition-w-fn/test]
+#[test]
+fn every_kind_of_entry_reads_its_bytes() -> Result<(), String> {
+    /// Each kind of table entry, read from the start of the same bytes.
+    struct Entries {
+        index: [u32; 2],
+        weighted_index: [u32; 2],
+        arc: [u32; 3],
+        weighted_arc: [u32; 3],
+        weight: f32,
+    }
+
+    fn step() -> Entries {
+        let bytes = [1, 2, 3, 4, 5, 6, 7, 8, 0, 0, 0xc0, 0x3f];
+        let index = TransitionIndex::from_bytes(&bytes);
+        let weighted_index = TransitionWIndex::from_bytes(&bytes);
+        let arc = Transition::from_bytes(&bytes);
+        let weighted_arc = TransitionW::from_bytes(&bytes);
+        Entries {
+            index: [index.get_input_symbol().into(), index.get_target()],
+            weighted_index: [
+                weighted_index.get_input_symbol().into(),
+                weighted_index.get_target(),
+            ],
+            arc: [
+                arc.get_input_symbol().into(),
+                arc.get_output_symbol().into(),
+                arc.get_target(),
+            ],
+            weighted_arc: [
+                weighted_arc.get_input_symbol().into(),
+                weighted_arc.get_output_symbol().into(),
+                weighted_arc.get_target(),
+            ],
+            weight: weighted_arc.get_weight(),
+        }
+    }
+    fn fields_are_little_endian_and_packed(
+        Entries {
+            index,
+            weighted_index,
+            arc,
+            weighted_arc,
+            weight,
+        }: Entries,
+    ) -> Result<(), String> {
+        let (an_index, an_arc) = ([0x0201, 0x0605_0403], [0x0201, 0x0403, 0x0807_0605]);
+        if index == an_index
+            && weighted_index == an_index
+            && arc == an_arc
+            && weighted_arc == an_arc
+            && weight == 1.5
+        {
+            Ok(())
+        } else {
+            Err(format!(
+                "indices {index:x?} and {weighted_index:x?}, arcs {arc:x?} and {weighted_arc:x?} weighing {weight}"
+            ))
+        }
+    }
+    fields_are_little_endian_and_packed(step())
 }

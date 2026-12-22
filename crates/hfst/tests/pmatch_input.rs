@@ -288,13 +288,14 @@ fn a_form_is_spelled_as_the_text() -> Result<(), String> {
         output: String,
     }
 
-    fn form_is_the_texts_and_lemma_the_lexicons(spelled: Spelled) -> Result<(), String> {
-        let Spelled {
+    fn form_is_the_texts_and_lemma_the_lexicons(
+        Spelled {
             input,
             symbols,
             matched,
             output,
-        } = spelled;
+        }: Spelled,
+    ) -> Result<(), String> {
         let text = "e\u{301}";
         if input == text && symbols == [text] && matched == "é" && output == "é+N" {
             Ok(())
