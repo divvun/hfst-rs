@@ -1072,6 +1072,7 @@ dependencies = [
  "allocation-counter",
  "ariadne",
  "box-format 0.4.0 (git+https://github.com/bbqsrc/box?rev=2333d401b1d06ef6c3aca9f32b0c33efd4b8b1b4)",
+ "bytes",
  "foma",
  "glob",
  "hfst-openfst",

@@ -157,7 +157,10 @@ impl<'a> PmatchWalk<'a> {
     ) {
         let mut i = self.net.make_transition_table_index(i, 0);
         while PmatchTransducer::is_good(i) {
-            let input = self.net.transition_input(i);
+            let Some(arc) = self.net.transition_at(i) else {
+                return;
+            };
+            let input = arc.get_input_symbol();
             if input != 0
                 && !self.core.alphabet.is_flag_diacritic(input)
                 && !self.core.alphabet.has_rtn_sym(input)
@@ -165,10 +168,10 @@ impl<'a> PmatchWalk<'a> {
                 return;
             }
 
-            let output = self.net.transition_output(i);
-            let target = self.net.transition_target(i);
+            let output = arc.get_output_symbol();
+            let target = arc.get_target();
             let old_weight = run.get_weight();
-            run.increment_weight(self.net.transition_weight(i));
+            run.increment_weight(arc.get_weight());
 
             if self.checking_context() {
                 if self.try_exiting_context(output) {
@@ -241,9 +244,10 @@ impl<'a> PmatchWalk<'a> {
                         let cap = run.get_longest_matching_capture(key, input_pos);
 
                         if cap.1 - cap.0 != 0 {
-                            let slice: Vec<SymbolNumber> = run.input[cap.0..cap.1].to_vec();
-                            run.tape.write_slice(tape_pos, &slice);
                             let span = (cap.1 - cap.0) as u32;
+                            for (cell, &symbol) in (tape_pos..).zip(&run.input[cap.0..cap.1]) {
+                                run.tape.write_pair(cell, symbol, COPIED);
+                            }
                             self.get_analyses(input_pos + span, tape_pos + span, target, run);
                         }
                         i += 1;
@@ -386,21 +390,24 @@ impl<'a> PmatchWalk<'a> {
         let mut i = self.net.make_transition_table_index(i, input);
 
         while PmatchTransducer::is_good(i) {
-            let mut this_input = self.net.transition_input(i);
-            let mut this_output = self.net.transition_output(i);
-            let target = self.net.transition_target(i);
+            let Some(arc) = self.net.transition_at(i) else {
+                return;
+            };
+            let mut this_input = arc.get_input_symbol();
+            let mut this_output = arc.get_output_symbol();
+            let target = arc.get_target();
             if this_input == NO_SYMBOL_NUMBER {
                 return;
             } else if this_input == input {
                 let old_weight = run.get_weight();
-                run.increment_weight(self.net.transition_weight(i));
+                run.increment_weight(arc.get_weight());
                 if !self.checking_context() {
                     if self.core.alphabet.is_meta_arc(this_output)
                         || (run.list2symbols(this_output) != NO_SYMBOL_NUMBER)
                     {
-                        // we got here via a meta-arc, so look back in the
-                        // input tape to find the symbol we want to write
-                        this_output = run.input[input_pos as usize];
+                        // we got here via a meta-arc, so what we want to write
+                        // is what the input has here
+                        this_output = COPIED;
                         this_input = run.input[input_pos as usize];
                     }
                     if this_input

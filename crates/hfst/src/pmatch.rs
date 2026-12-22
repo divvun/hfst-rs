@@ -14,10 +14,10 @@
 //! the run state as a parameter.
 
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 use icu::segmenter::GraphemeClusterSegmenter;
 
+use self::archive::EntryTable;
 use crate::hfst_flag_diacritics::{FdState, FdTable};
 use crate::pmatch_core::PmatchCore;
 use crate::transducer::{
@@ -27,6 +27,8 @@ use crate::transducer::{
 };
 
 pub use crate::pmatch_state::PmatchContainer;
+
+pub(crate) mod archive;
 
 mod alphabet_build;
 mod alphabet_query;
@@ -191,12 +193,17 @@ pub struct Capture {
     pub name: SymbolNumber,
 }
 
-// [spec:hfst:def:pmatch.hfst-ol.location]
+// [spec:hfst:def:pmatch.hfst-ol.location+1]
 #[derive(Clone, Default)]
 pub struct Location {
     pub start: u32,
     pub length: u32,
+    /// The text matched, as it stands in what was given to match.
     pub input: String,
+    /// `input` as the alphabet spells the symbols read from it. The two differ
+    /// where the text writes a letter in another normal form than the alphabet,
+    /// or with marks the alphabet lacks.
+    pub matched: String,
     pub middle: String, // composted middle tape
     pub output: String,
     pub tag: String,
@@ -242,16 +249,16 @@ impl ContextMatchedTrap {
 }
 
 // [spec:hfst:def:pmatch.hfst-ol.pmatch-transducer]
-// Nothing here changes after the archive is read. The tables are held behind an
-// 'Arc' so the core they sit in can be shared across threads, and the walk state
-// the C++ kept alongside them — the local-variable stack — lives on the walk
-// instead, which is what lets an RTN return re-enter a net that is already
-// running higher up the Rust stack without cloning it. [hfst/hfst#354]
+// Nothing here changes after the archive is read. The tables are read out of
+// bytes that are shared with whoever holds them, and the walk state the C++ kept
+// alongside them — the local-variable stack — lives on the walk instead, which is
+// what lets an RTN return re-enter a net that is already running higher up the
+// Rust stack without cloning it. [hfst/hfst#354]
 // [spec:hfst:req:lookup-run-state.pmatch-shared-core]
 pub struct PmatchTransducer {
     pub(crate) name: String,
-    pub(crate) transition_table: Arc<Vec<TransitionW>>,
-    pub(crate) index_table: Arc<Vec<TransitionWIndex>>,
+    pub(crate) transition_table: EntryTable<TransitionW>,
+    pub(crate) index_table: EntryTable<TransitionWIndex>,
     pub(crate) orig_symbol_count: SymbolNumber,
     // NOTE: no 'alphabet' and no 'core' back-references; the engine methods
     // receive the core and the run state as parameters.

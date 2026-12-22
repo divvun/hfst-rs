@@ -3,22 +3,35 @@
 use super::*;
 
 impl PmatchContainer {
-    // [spec:hfst:def:pmatch.hfst-ol.pmatch-alphabet.stringify-fn]
-    // [spec:hfst:sem:pmatch.hfst-ol.pmatch-alphabet.stringify-fn]
+    // [spec:hfst:def:pmatch.hfst-ol.pmatch-alphabet.stringify-fn+1]
+    // [spec:hfst:sem:pmatch.hfst-ol.pmatch-alphabet.stringify-fn+1]
     // The C++ calls 'alphabet.stringify(.., this)': the alphabet reads its own
     // symbol tables while writing the container's pattern counts. Here the tape
-    // is a run's, and so are the counts and the overlay that names any symbol
-    // this run admitted, so the whole rendering belongs to the run state.
-    pub(super) fn stringify(&mut self, str: &DoubleTape) -> String {
+    // is a run's, and so are the counts and the text the tape was read from, so
+    // the whole rendering belongs to the run state. The tape's first input
+    // symbol was read at 'input_pos'.
+    // [spec:hfst:sem:pmatch-input.copied-text]
+    pub(super) fn stringify(&mut self, str: &DoubleTape, input_pos: u32) -> String {
         let mut retval = String::new();
         let mut start_tag_pos: Vec<u32> = Vec::new();
         let mut input_contained_printable_symbol = false;
-        for it in str.inner.clone().iter() {
-            if !input_contained_printable_symbol && self.is_printable_sym(it.input) {
-                input_contained_printable_symbol = true;
-            }
+        let mut input_pos = input_pos as usize;
+        for it in str.inner.iter() {
+            // Every cell that reads anything reads the next input symbol.
+            let read = if it.input == 0 {
+                ""
+            } else {
+                input_pos += 1;
+                self.text.at(input_pos - 1)
+            };
+            input_contained_printable_symbol |= !read.is_empty();
             let output = it.output;
-            if output == self.core.alphabet.get_special(SpecialSymbol::entry) {
+            let extracted = !self.props.extract_patterns || !start_tag_pos.is_empty();
+            if output == COPIED {
+                if extracted {
+                    retval.push_str(read);
+                }
+            } else if output == self.core.alphabet.get_special(SpecialSymbol::entry) {
                 start_tag_pos.push(u32::try_from(retval.len()).expect("value out of u32 range"));
             } else if output == self.core.alphabet.get_special(SpecialSymbol::exit) {
                 if !start_tag_pos.is_empty() {
@@ -47,32 +60,48 @@ impl PmatchContainer {
                     retval.insert_str(pos as usize, &self.core.alphabet.start_tag(output));
                     retval.push_str(&self.core.alphabet.end_tag(output));
                 }
-            } else if (!self.props.extract_patterns || !start_tag_pos.is_empty())
-                && self.is_printable_sym(output)
-            {
-                retval.push_str(&self.symbol_string(output));
+            } else if extracted {
+                if output == it.input {
+                    retval.push_str(read);
+                } else if self.is_printable_sym(output) {
+                    retval.push_str(&self.symbol_string(output));
+                }
             }
         }
         retval
     }
 
-    // [spec:hfst:def:pmatch.hfst-ol.pmatch-alphabet.locatefy-fn]
-    // [spec:hfst:sem:pmatch.hfst-ol.pmatch-alphabet.locatefy-fn]
-    pub(super) fn locatefy(&mut self, input_offset: u32, str: &WeightedDoubleTape) -> Location {
+    // [spec:hfst:def:pmatch.hfst-ol.pmatch-alphabet.locatefy-fn+1]
+    // [spec:hfst:sem:pmatch.hfst-ol.pmatch-alphabet.locatefy-fn+1]
+    // 'input_offset' counts printed symbols, 'input_pos' every symbol read.
+    // [spec:hfst:sem:pmatch-input.copied-text]
+    pub(super) fn locatefy(
+        &mut self,
+        input_offset: u32,
+        input_pos: u32,
+        str: &WeightedDoubleTape,
+    ) -> Location {
         let mut retval = Location {
             start: input_offset,
             weight: str.weight,
             ..Default::default()
         };
         let mut input_offset = input_offset;
+        let mut input_pos = input_pos as usize;
         let mut input_mark: usize = 0;
         let mut output_mark: usize = 0;
 
         // We rebuild the original input without special
         // symbols but with IDENTITIES etc. replaced
         for it in str.tape.inner.iter() {
-            let input = it.input;
             let output = it.output;
+            let position = input_pos;
+            let read = if it.input == 0 {
+                ""
+            } else {
+                input_pos += 1;
+                self.text.at(position)
+            };
             if self.core.alphabet.is_end_tag_sym(output) {
                 if self.props.count_patterns {
                     let key = self.core.alphabet.start_tag(output);
@@ -81,15 +110,24 @@ impl PmatchContainer {
                 retval.tag = self.core.alphabet.start_tag(output);
                 continue;
             }
-            if self.is_printable_sym(output) {
+            let copied = output == COPIED;
+            if copied && !read.is_empty() {
+                retval.output.push_str(read);
+                retval.output_symbol_strings.push(Symbol::new(read));
+            } else if !copied && self.is_printable_sym(output) {
                 let s = self.symbol_string(output);
                 retval.output.push_str(&s);
                 retval.output_symbol_strings.push(s);
             }
-            if self.is_printable_sym(input) {
-                let s = self.symbol_string(input);
-                retval.input.push_str(&s);
-                retval.input_symbol_strings.push(s);
+            if !read.is_empty() {
+                retval.input.push_str(read);
+                retval.input_symbol_strings.push(Symbol::new(read));
+                if copied {
+                    retval.matched.push_str(read);
+                } else {
+                    let s = self.symbol_string(self.input[position]);
+                    retval.matched.push_str(&s);
+                }
                 input_offset += 1;
             }
             if self.core.alphabet.is_input_mark(output) {

@@ -109,6 +109,7 @@ fn install_symlinks(args: &[String]) -> i32 {
     };
     // Same directory as the binary: link to the bare file name so the whole
     // directory can be moved; elsewhere: link to the absolute binary path.
+    #[cfg(unix)]
     let link_target: std::path::PathBuf = if target_dir == exe_dir {
         exe.file_name()
             .expect("a canonicalized executable path has a file name")
@@ -284,4 +285,64 @@ fn run_main() {
     // already dispatched above, so this only returns for clap's own paths
     // (e.g. 'hfst help <sub>' exits inside get_matches_from).
     build_cli().get_matches_from(argv);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_tool_name_opens_this_binary() -> Result<(), String> {
+        /// What two runs over one directory, the second with `--force`, left in
+        /// it, where a file already had the first tool's name.
+        struct Links {
+            tools: usize,
+            statuses: [i32; 2],
+            at_first: usize,
+            forced: usize,
+        }
+
+        fn step() -> Links {
+            let dir = tempfile::tempdir().expect("a temporary directory");
+            std::fs::write(dir.path().join(TOOLS[0].0), "in the way").expect("the file writes");
+            let binary = std::env::current_exe()
+                .and_then(std::fs::metadata)
+                .expect("the running binary is a file");
+            // A link that leads nowhere has no metadata.
+            let opening_the_binary = || {
+                TOOLS
+                    .iter()
+                    .filter_map(|(tool, _, _)| std::fs::metadata(dir.path().join(tool)).ok())
+                    .filter(|file| file.len() == binary.len())
+                    .count()
+            };
+            let to = dir.path().display().to_string();
+            let first = install_symlinks(std::slice::from_ref(&to));
+            let at_first = opening_the_binary();
+            let second = install_symlinks(&[to, "--force".to_owned()]);
+            Links {
+                tools: TOOLS.len(),
+                statuses: [first, second],
+                at_first,
+                forced: opening_the_binary(),
+            }
+        }
+        fn only_force_replaces_a_file(
+            Links {
+                tools,
+                statuses,
+                at_first,
+                forced,
+            }: Links,
+        ) -> Result<(), String> {
+            if statuses == [0, 0] && at_first == tools - 1 && forced == tools {
+                Ok(())
+            } else {
+                Err(format!(
+                    "statuses {statuses:?}; of {tools} names {at_first} opened the binary, and {forced} with --force"
+                ))
+            }
+        }
+        only_force_replaces_a_file(step())
+    }
 }

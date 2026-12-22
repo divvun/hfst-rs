@@ -36,21 +36,13 @@ impl<T: TransducerTablesInterface> Transducer<T> {
         Ok(another)
     }
 
-    /// The weighted table pair, moved out of a transducer the caller owns.
-    ///
-    /// What [`Self::copy_windex_table`] and [`Self::copy_transitionw_table`]
-    /// produce between them, without either copy. Their entrywise rebuild
-    /// reads back every field it writes and is bounded by the header's size
-    /// fields, which every constructor keeps in step with the tables' lengths,
-    /// so the two answers are the same table pair.
-    // [spec:hfst:req:table-residency.single-copy-load]
-    pub fn into_weighted_tables(self) -> crate::error::Result<T> {
+    /// The weighted table pair, borrowed.
+    // [spec:hfst:req:table-residency.views-not-copies]
+    pub(crate) fn weighted_tables(&self) -> crate::error::Result<&T> {
         if !self.get_header().probe_flag(HeaderFlag::Weighted) {
             crate::bail!(TransducerHasWrongType);
         }
-        Ok(self
-            .tables
-            .expect("tables are initialized during container load"))
+        Ok(self.tbl())
     }
 
     // [spec:hfst:def:transducer.hfst-ol.transducer.copy-index-table-fn]

@@ -38,3 +38,23 @@ existing corrupt-header defence kept intact.
 > conversion or an explicit copy — never by an accessor that looks like a
 > getter. The C++ `get_vector` shape, an accessor returning an owned vector, is
 > retired rather than translated.
+
+## Read where they lie
+
+A program that has an archive as bytes already, in a memory map of a bundle or
+in memory of its own, needs no copy of the tables at all. An entry is 6 or 12
+bytes with no alignment, so it can be decoded from wherever it lies.
+
+> [spec:hfst:req:table-residency.in-place]
+> A pmatch archive held as bytes MUST be loadable without copying its tables.
+> The loaded core MUST keep a share of the bytes, whoever owns them, and look
+> its entries up there, at whatever address they lie; what it allocates for
+> itself MUST be in proportion to the archive's alphabet and number of nets, and
+> not to its tables. Loading in place MUST accept and refuse the archives that
+> loading from a stream does, with the same errors, checking every entry before
+> any run, and every match MUST come out the same. The bytes MUST be let go when
+> the last run over the core is.
+
+The transducers an archive carries to undo a composition (`UNCOMPOSE LEFT` and
+`UNCOMPOSE RIGHT`) are the exception: they are looked up by the plain
+optimized-lookup engine, whose tables are its own, and are copied.

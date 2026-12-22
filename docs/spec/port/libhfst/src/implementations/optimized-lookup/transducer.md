@@ -212,58 +212,60 @@
 > 11 (c & 0xC0 == 0xC0); otherwise 0 (an invalid/continuation byte that cannot
 > start a character). The checks are evaluated in that order (4, then 3, then 2).
 
-> [spec:hfst:def:transducer.hfst-ol.ol-letter-trie]
+> [spec:hfst:def:transducer.hfst-ol.ol-letter-trie+1]
 > class OlLetterTrie {
->   OlLetterTrieVector letters;
->   SymbolNumberVector symbols;
+>   OlLetterTrieVector nodes;
 > }
+>
+> The spellings of an alphabet's symbols, byte by byte. Node 0 is the root.
+>
+> PORT DIVERGENCE (layout, deliberate): upstream's trie node owned 256 child
+> pointers and 256 symbol numbers, 2.5 KB for each byte of each symbol, and was
+> freed by recursing into its children, one stack frame for each byte of the
+> longest symbol. A pmatch alphabet holds its character lists as symbols of
+> thousands of bytes, so freeing one could overflow a thread's stack. The nodes
+> lie in one vector instead and name their children by index.
 
-> [spec:hfst:def:transducer.hfst-ol.ol-letter-trie-vector]
-> typedef std::vector<OlLetterTrie*> OlLetterTrieVector
+> [spec:hfst:def:transducer.hfst-ol.ol-letter-trie-vector+1]
+> typedef std::vector<OlLetterTrieNode> OlLetterTrieVector
+>
+> A node holds the symbol whose spelling ends at it, NO_SYMBOL_NUMBER when none
+> does, and in byte order each byte that carries a longer spelling on with the
+> index of its node.
 
 > [spec:hfst:def:transducer.hfst-ol.ol-letter-trie.add-string-fn]
 > void OlLetterTrie::add_string(const char * p, SymbolNumber symbol_key)
 
-> [spec:hfst:sem:transducer.hfst-ol.ol-letter-trie.add-string-fn]
-> Inserts the NUL-terminated string `p` into the trie, mapping it to
-> symbol_key. `letters` and `symbols` are 256-entry vectors indexed by the
-> unsigned-char byte value. If p has exactly one remaining byte (the byte after
-> *p is 0), record symbols[(unsigned char)*p] = symbol_key and return. Otherwise
-> descend: if letters[(unsigned char)*p] is NULL, allocate a new OlLetterTrie
-> there (heap, never freed except by the destructor). Then recurse:
-> letters[(unsigned char)*p]->add_string(p+1, symbol_key). Recursion consumes
-> one byte per level; the symbol is stored at the leaf indexed by the final byte.
+> [spec:hfst:sem:transducer.hfst-ol.ol-letter-trie.add-string-fn+1]
+> Inserts the string `p` into the trie, mapping it to symbol_key: walks down
+> from the root byte by byte, adding the nodes that are missing, and records
+> symbol_key at the node of the last byte, in place of any symbol already there.
+> The empty string is not inserted. The walk is a loop.
 
 > [spec:hfst:def:transducer.hfst-ol.ol-letter-trie.find-key-fn]
 > SymbolNumber OlLetterTrie::find_key(char ** p)
 
-> [spec:hfst:sem:transducer.hfst-ol.ol-letter-trie.find-key-fn]
+> [spec:hfst:sem:transducer.hfst-ol.ol-letter-trie.find-key-fn+1]
 > Greedily matches the longest string from the trie starting at the cursor `*p`,
-> advancing the cursor past the consumed bytes, and returns the matched symbol
-> (or NO_SYMBOL_NUMBER if none). Saves old_p = *p, then advances the cursor by
-> one byte (++(*p)). If letters[(unsigned char)*old_p] is NULL (no deeper trie
-> for this byte), returns symbols[(unsigned char)*old_p] (the symbol for the
-> single byte, possibly NO_SYMBOL_NUMBER) with the cursor advanced by one. Else
-> recurse: s = letters[byte]->find_key(p). If the recursion returned
-> NO_SYMBOL_NUMBER (no longer match), back up the cursor by one (--(*p)) and
-> return symbols[byte] (the shorter match at this node). Otherwise return s (the
-> longer match). Net effect: longest-prefix match with backtracking by one node.
+> advances the cursor past the consumed bytes, and returns the matched symbol.
+> When no string of the trie starts there, returns NO_SYMBOL_NUMBER with the
+> cursor advanced by one byte. Walks down the trie in a loop, for as long as the
+> next byte has a node, and answers with the last node on the way that ends a
+> symbol.
 
 > [spec:hfst:def:transducer.hfst-ol.ol-letter-trie.has-key-starting-with-fn]
 > bool OlLetterTrie::has_key_starting_with(const char c) const
 
-> [spec:hfst:sem:transducer.hfst-ol.ol-letter-trie.has-key-starting-with-fn]
-> Returns true iff the trie has a child node for byte `c`, i.e.
-> letters[(unsigned char)c] != NULL. Pure, const.
+> [spec:hfst:sem:transducer.hfst-ol.ol-letter-trie.has-key-starting-with-fn+1]
+> Returns true iff the trie holds a string longer than one byte that starts with
+> `c`. Pure, const.
 
 > [spec:hfst:def:transducer.hfst-ol.ol-letter-trie.ol-letter-trie-fn]
 > ~OlLetterTrie()
 
-> [spec:hfst:sem:transducer.hfst-ol.ol-letter-trie.ol-letter-trie-fn]
-> Destructor for OlLetterTrie. Iterates i from 0 to letters.size()-1 and
-> `delete letters[i]` (deleting each child OlLetterTrie pointer; deleting a NULL
-> pointer is a no-op), then sets letters[i] = 0. Child destructors recurse,
-> freeing the whole subtree. The `symbols` vector is freed automatically.
+> [spec:hfst:sem:transducer.hfst-ol.ol-letter-trie.ol-letter-trie-fn+1]
+> Destructor for OlLetterTrie. Frees every node without recursion: the stack it
+> takes does not depend on how long any symbol of the trie is.
 
 > [spec:hfst:def:transducer.hfst-ol.operation-map]
 > typedef std::map<SymbolNumber, hfst::FdOperation> OperationMap

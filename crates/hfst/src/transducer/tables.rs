@@ -259,10 +259,10 @@ impl<T1: IndexEntry + TableEntry + Clone + IndexCtor, T2: TransitionEntry + Tabl
         }
     }
 
-    /// The index table and the transition table, moved out of the pair.
+    /// The index table and the transition table.
     // [spec:hfst:req:table-residency.views-not-copies]
-    pub fn into_tables(self) -> (TransducerTable<T1>, TransducerTable<T2>) {
-        (self.index_table, self.transition_table)
+    pub(crate) fn tables(&self) -> (&TransducerTable<T1>, &TransducerTable<T2>) {
+        (&self.index_table, &self.transition_table)
     }
 }
 

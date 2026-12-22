@@ -21,6 +21,11 @@ unsafe_code = "forbid"
 # Zero violations today; deny keeps it that way. priority -1 so a specific
 # lint could still override the group.
 rust_2018_idioms = { level = "deny", priority = -1 }
+# Code nothing reaches and values nothing reads, so that a test cannot look as
+# if it checks something it never gets to. The modules ported whole from C++
+# still allow them, each with an attribute of its own.
+dead_code = "deny"
+unused_variables = "deny"
 
 [workspace.lints.clippy]
 # The whole default clippy set (correctness/suspicious/style/complexity/perf) is

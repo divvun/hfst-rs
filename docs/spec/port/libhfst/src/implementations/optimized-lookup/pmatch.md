@@ -28,11 +28,12 @@
 > and `r` by value and returns `l.second > r.second`. The string `.first`
 > members are ignored.
 
-> [spec:hfst:def:pmatch.hfst-ol.location]
+> [spec:hfst:def:pmatch.hfst-ol.location+1]
 > struct Location {
 >   unsigned int start;
 >   unsigned int length;
 >   std::string input;
+>   std::string matched;
 >   std::string middle;
 >   std::string output;
 >   std::string tag;
@@ -42,6 +43,10 @@
 >   std::vector<std::string> input_symbol_strings;
 >   std::vector<std::string> output_symbol_strings;
 > }
+>
+> `input` is the text matched, as it was given. `matched`, which upstream has
+> not, is `input` as the alphabet spells the symbols read from it: what an
+> `output` that begins with the input begins with.
 
 > [spec:hfst:def:pmatch.hfst-ol.location-vector]
 > typedef std::vector<Location> LocationVector
@@ -348,20 +353,25 @@
 > [spec:hfst:def:pmatch.hfst-ol.pmatch-alphabet.locatefy-fn]
 > Location
 
-> [spec:hfst:sem:pmatch.hfst-ol.pmatch-alphabet.locatefy-fn]
-> `locatefy(unsigned int input_offset, const WeightedDoubleTape &str)`.
-> Reconstructs a Location from a weighted double tape. Initialize retval with
+> [spec:hfst:sem:pmatch.hfst-ol.pmatch-alphabet.locatefy-fn+1]
+> `locatefy(unsigned int input_offset, unsigned int input_pos, const
+> WeightedDoubleTape &str)`. Reconstructs a Location from a weighted double tape
+> whose first input symbol was read at input_pos. Every cell with an input reads
+> the next input symbol, and its text is the stretch that symbol stands for,
+> empty for a boundary marker. Initialize retval with
 > retval.start = input_offset and retval.weight = str.weight; local counters
 > input_mark = 0 and output_mark = 0. Iterate each tape cell (it->input,
 > it->output) in order: (a) If is_end_tag(output): when
 > container->count_patterns is set, increment container->pattern_counts for
 > the key start_tag(output) (initializing to 1 if absent); set retval.tag =
 > start_tag(output); then `continue` (skip the rest for this cell). (b) If
-> is_printable(output) (SymbolNumber overload), append
-> string_from_symbol(output) to retval.output and push it onto
-> retval.output_symbol_strings. (c) If is_printable(input), append
-> string_from_symbol(input) to retval.input, push it onto
-> retval.input_symbol_strings, and increment the local input_offset. (d) If
+> the cell copies its input and its text is not empty, append the text to
+> retval.output and push it onto retval.output_symbol_strings; if it does not
+> copy and is_printable(output) (SymbolNumber overload), do the same with
+> string_from_symbol(output). (c) If the text is not empty, append it to
+> retval.input, push it onto retval.input_symbol_strings, append it to
+> retval.matched when the cell copies and otherwise the input symbol's own
+> spelling, and increment the local input_offset. (d) If
 > is_input_mark(output): push current output_mark onto retval.output_parts and
 > current input_mark onto retval.input_parts, then set output_mark =
 > retval.output_symbol_strings.size() and input_mark =
@@ -369,6 +379,11 @@
 > output_mark onto retval.output_parts; if input_mark > 0 push input_mark onto
 > retval.input_parts. Set retval.length = input_offset - retval.start. Return
 > retval.
+>
+> PORT DIVERGENCE (deliberate): upstream spelled the input with the symbols on
+> the tape, which are not what was read where an arc's input is a list, the
+> unknown symbol, or a symbol the text spells another way
+> ([spec:hfst:sem:pmatch-input.copied-text]).
 
 > [spec:hfst:def:pmatch.hfst-ol.pmatch-alphabet.name-from-insertion-fn]
 > std::string
@@ -489,12 +504,14 @@
 > [spec:hfst:def:pmatch.hfst-ol.pmatch-alphabet.stringify-fn]
 > std::string
 
-> [spec:hfst:sem:pmatch.hfst-ol.pmatch-alphabet.stringify-fn]
-> `stringify(const DoubleTape &str)`. Renders a double tape to the output string,
-> handling pmatch entry/exit and end-tag markers. Init retval = "", a
+> [spec:hfst:sem:pmatch.hfst-ol.pmatch-alphabet.stringify-fn+1]
+> `stringify(const DoubleTape &str, unsigned int input_pos)`. Renders a double
+> tape, whose first input symbol was read at input_pos, to the output string,
+> handling pmatch entry/exit and end-tag markers. Every cell with an input reads
+> the next input symbol, and its text is the stretch that symbol stands for. Init retval = "", a
 > stack<unsigned int> start_tag_pos, and bool input_contained_printable_symbol =
 > false. Iterate each cell `it` of str: (1) if input_contained_printable_symbol
-> is still false and is_printable(it->input) (SymbolNumber overload), set it true.
+> is still false and the cell's text is not empty, set it true.
 > (2) output = it->output. Then dispatch on output: (a) if output ==
 > special_symbols[entry], push current retval.size() (as uint) onto start_tag_pos.
 > (b) else if output == special_symbols[exit], pop start_tag_pos if non-empty.
@@ -508,8 +525,13 @@
 > Else if container->mark_patterns && input_contained_printable_symbol, insert
 > start_tag(output) at pos and append end_tag(output) to retval (wrapping the
 > body in tags). (d) else (ordinary symbol): if (!container->extract_patterns ||
-> start_tag_pos is non-empty) AND is_printable(output), append
-> string_from_symbol(output) to retval. Return retval.
+> start_tag_pos is non-empty): append the cell's text to retval when the cell
+> copies its input or its output is its input symbol, otherwise
+> string_from_symbol(output) when is_printable(output). Return retval.
+>
+> PORT DIVERGENCE (deliberate): upstream printed the symbol where nothing was
+> changed too, which is not always the text it was read from
+> ([spec:hfst:sem:pmatch-input.copied-text]).
 
 > [spec:hfst:def:pmatch.hfst-ol.pmatch-container]
 > class PmatchContainer {
@@ -729,26 +751,21 @@
 > [spec:hfst:def:pmatch.hfst-ol.pmatch-container.initialize-input-fn]
 > void
 
-> [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.initialize-input-fn]
-> `initialize_input(const char *input_s)`. Tokenizes the C-string into the
-> member `input` SymbolNumberVector, adding boundary markers and creating new
-> symbols for unknown input. Clear `input`. Set up a moving char** cursor
-> over the (const-cast) string. Let boundary_sym = alphabet.get_special(boundary);
-> if it is not NO_SYMBOL_NUMBER, push it onto input (leading boundary). Loop
-> while the cursor's current char != 0: remember original_input_loc. If
-> single_codepoint_tokenization is set, compute bytes_to_tokenize =
-> nByte_grapheme(cursor); if >0, malloc a scratch buffer of that many bytes +1,
-> memcpy the grapheme, NUL-terminate, and call encoder->find_key(&scratch) to get
-> k; if k != NO_SYMBOL_NUMBER advance the cursor by bytes_to_tokenize. Otherwise
-> (normal mode) k = encoder->find_key(cursor) (which advances the cursor itself).
-> If k == NO_SYMBOL_NUMBER (tokenization failed): reset cursor to
-> original_input_loc, compute bytes_to_tokenize = nByte_grapheme(cursor) (if 0,
-> use 1 — grab a single byte), malloc new_symbol of that size+1, memcpy and
-> NUL-terminate, advance cursor by bytes_to_tokenize, then alphabet.add_symbol
-> (new_symbol), encoder->read_input_symbol(new_symbol, symbol_count), set k =
-> symbol_count and increment symbol_count. Push k onto input. After the loop, if
-> boundary_sym != NO_SYMBOL_NUMBER push it again (trailing boundary). No return
-> value. (Malloc'd buffers are not freed — leaks in the source.)
+> [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.initialize-input-fn+1]
+> `initialize_input(const char *input_s)`. Reads the text into the member
+> `input`, one symbol for each stretch of it, and keeps the text and where each
+> stretch ends. Let boundary_sym = alphabet.get_special(boundary); if it is not
+> NO_SYMBOL_NUMBER, it is the first symbol and the last, standing for no text.
+> Between them the text is read character by character, or longest symbol first,
+> as single_codepoint_tokenization says
+> ([spec:hfst:sem:pmatch-input.character], [spec:hfst:sem:pmatch-input.modes]).
+> A character the alphabet has no symbol for is numbered past it and kept by the
+> run. No return value.
+>
+> PORT DIVERGENCE (text lost, deliberate): upstream looked up the first symbol
+> of a grapheme cluster and moved past the whole cluster, so whatever the symbol
+> did not spell was gone, and its loop ended at a NUL
+> ([spec:hfst:req:pmatch-input.lossless]).
 
 > [spec:hfst:def:pmatch.hfst-ol.pmatch-container.input-matches-at-fn]
 > bool
@@ -1043,22 +1060,23 @@
 > [spec:hfst:def:pmatch.hfst-ol.pmatch-container.symbol-vector-from-symbols-fn]
 > SymbolNumberVector
 
-> [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.symbol-vector-from-symbols-fn]
-> `symbol_vector_from_symbols(const std::string &symbols)`. Tokenizes `symbols`
-> into a SymbolNumberVector by reusing initialize_input(symbols.c_str()) (which
-> populates the member `input`, adding boundary markers). If
-> alphabet.get_special(boundary) != NO_SYMBOL_NUMBER (boundaries were added),
-> return a copy of input excluding the leading and trailing boundary, i.e.
-> SymbolNumberVector(input.begin()+1, input.end()-1). Otherwise return a copy of
-> the whole input. Note: this mutates the member `input` as a side effect.
+> [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.symbol-vector-from-symbols-fn+1]
+> `symbol_vector_from_symbols(const std::string &symbols)`. Splits `symbols`,
+> the members of a list run together, into a SymbolNumberVector: at each place
+> the longest symbol of the alphabet, `@...@` ones among them, or, where none
+> starts, the grapheme cluster there, which is added to the alphabet. This reads
+> a part of the archive and not a text, so it does not follow
+> [spec:hfst:sem:pmatch-input.character].
 
 > [spec:hfst:def:pmatch.hfst-ol.pmatch-container.try-recurse-fn]
 > bool try_recurse(void)
 
-> [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.try-recurse-fn]
+> [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.try-recurse-fn+1]
 > `try_recurse()`. If recursion_depth_left > 0, decrement it (--) and return
 > true (recursion permitted, budget consumed). Otherwise return false (budget
-> exhausted). No other side effects.
+> exhausted). While a match is tried on the caller's stack, an exhausted budget
+> also marks it as too deep, after which every call returns false until it is
+> given up ([spec:hfst:req:pmatch-input.any-stack]).
 
 > [spec:hfst:def:pmatch.hfst-ol.pmatch-container.uncompose-fn]
 > void
@@ -1347,7 +1365,7 @@
 > [spec:hfst:def:pmatch.hfst-ol.pmatch-transducer.take-epsilons-fn]
 > void
 
-> [spec:hfst:sem:pmatch.hfst-ol.pmatch-transducer.take-epsilons-fn]
+> [spec:hfst:sem:pmatch.hfst-ol.pmatch-transducer.take-epsilons-fn+1]
 > `take_epsilons(unsigned int input_pos, unsigned int tape_pos,
 > TransitionTableIndex i)`. Walks epsilon/flag/RTN/special transitions out of
 > state `i`. Set i = make_transition_table_index(i, 0). While is_good(i): read
@@ -1376,7 +1394,8 @@
 > > entry_stack.back(), end = input_pos, name = output} onto container->captures;
 > > else if is_captured_tag(output) call get_longest_matching_capture(
 > > captured2capture[output], input_pos) and, if the returned span is non-empty,
-> > container->tape.write(tape_pos, cap) and get_analyses(input_pos + span_len,
+> > write the span to the tape at tape_pos, each symbol with a copy of what it
+> > stands for as its output, and get_analyses(input_pos + span_len,
 > > tape_pos + span_len, target), then ++i, container->set_weight(old_weight),
 > > and continue (skip the common get_analyses below). For the non-captured
 > > cases, call get_analyses(input_pos, tape_pos + 1, target), then UNDO the
@@ -1439,7 +1458,7 @@
 > [spec:hfst:def:pmatch.hfst-ol.pmatch-transducer.take-transitions-fn]
 > void
 
-> [spec:hfst:sem:pmatch.hfst-ol.pmatch-transducer.take-transitions-fn]
+> [spec:hfst:sem:pmatch.hfst-ol.pmatch-transducer.take-transitions-fn+1]
 > `take_transitions(SymbolNumber input, unsigned int input_pos, unsigned int
 > tape_pos, TransitionTableIndex i)`. Walks the non-epsilon transitions out of
 > state `i` that consume the symbol `input`. Set i =
@@ -1449,8 +1468,9 @@
 > container->get_weight() and increment_weight by this transition's weight.
 > > If !checking_context(): if alphabet.is_meta_arc(this_output) OR
 > > alphabet.list2symbols[this_output] != NO_SYMBOL_NUMBER (we arrived via a
-> > meta/list arc), overwrite this_output = this_input = container->input[
-> > input_pos] (use the actual input symbol from the input tape). Then if
+> > meta/list arc), overwrite this_input = container->input[input_pos] (use the
+> > actual input symbol from the input tape) and make this_output a copy of what
+> > that symbol stands for. Then if
 > > this_input == get_special(Pmatch_passthrough), call get_analyses(input_pos,
 > > tape_pos, target) (consume nothing); otherwise container->tape.write(
 > > tape_pos, this_input, this_output) and get_analyses(input_pos + 1, tape_pos +

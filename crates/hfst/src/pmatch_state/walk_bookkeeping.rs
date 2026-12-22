@@ -96,15 +96,18 @@ impl PmatchContainer {
         self.stack_depth
     }
 
-    // [spec:hfst:def:pmatch.hfst-ol.pmatch-container.try-recurse-fn]
-    // [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.try-recurse-fn]
+    // [spec:hfst:def:pmatch.hfst-ol.pmatch-container.try-recurse-fn+1]
+    // [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.try-recurse-fn+1]
+    // [spec:hfst:req:pmatch-input.any-stack]
     pub fn try_recurse(&mut self) -> bool {
-        if self.recursion_depth_left > 0 {
+        if self.recursion_depth_left > 0 && self.recursion != Recursion::TooDeep {
             self.recursion_depth_left -= 1;
-            true
-        } else {
-            false
+            return true;
         }
+        if self.recursion == Recursion::Shallow {
+            self.recursion = Recursion::TooDeep;
+        }
+        false
     }
 
     // [spec:hfst:def:pmatch.hfst-ol.pmatch-container.unrecurse-fn]

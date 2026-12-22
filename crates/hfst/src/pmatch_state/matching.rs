@@ -1,22 +1,20 @@
 //! The top-level match loop and the best-candidate state it keeps.
 
 use super::*;
+use crate::depth::{COMPILE_STACK_SIZE, on_stack};
+
+/// How many levels of recursion a match is tried with on the caller's stack.
+/// A level takes up to 1 KB in an optimized build, so this many leave a 2 MB
+/// thread, the least Rust gives one, half its stack.
+// [spec:hfst:req:pmatch-input.any-stack]
+const SHALLOW: u32 = 1000;
+
+/// The stack a deeper match is given for each level it may take. An
+/// unoptimized build's frames are several times as large, and the stack is only
+/// reserved, so it costs what is used of it.
+const LEVEL_STACK: usize = 8 * 1024;
 
 impl PmatchContainer {
-    // [spec:hfst:def:pmatch.hfst-ol.pmatch-container.initialize-input-fn]
-    // [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.initialize-input-fn]
-    // [spec:hfst:req:lookup-run-state.pmatch-shared-core]
-    pub fn initialize_input(&mut self, input_s: &str) {
-        let boundary = self.core.alphabet.get_special(SpecialSymbol::boundary);
-        let single = self.single_codepoint_tokenization;
-        // The tokenizer writes the symbols it produces straight into 'input',
-        // which it cannot borrow while admitting into 'self'; hand it the vector
-        // and put it back.
-        let mut input = std::mem::take(&mut self.input);
-        tokenize_input(self, boundary, single, input_s, &mut input);
-        self.input = input;
-    }
-
     // [spec:hfst:def:pmatch.hfst-ol.pmatch-container.has-unsatisfied-rtns-fn]
     // [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.has-unsatisfied-rtns-fn]
     // [spec:hfst:def:pmatch.hfst-ol.pmatch-container.get-unsatisfied-rtn-name-fn]
@@ -55,29 +53,35 @@ impl PmatchContainer {
             .as_deref()
             .expect("toplevel present for match");
         let mut nonmatching_locations = DoubleTape::new();
+        // Where in the input the nonmatching parts begin.
+        let mut nonmatching_pos: u32 = 0;
         while self.has_queued_input(input_pos) {
             self.best_result.inner.clear();
             let current_input = self.input[input_pos as usize];
             if self.core.not_possible_first_symbol(current_input) {
-                self.copy_to_result_syms(current_input, current_input);
-                input_pos += 1;
+                self.copy_to_result_syms(current_input, COPIED);
                 if self.props.locate_mode && self.is_printable_sym(current_input) {
                     printable_input_pos += 1;
+                    if nonmatching_locations.inner.is_empty() {
+                        nonmatching_pos = input_pos;
+                    }
                     nonmatching_locations
                         .inner
                         .push(crate::transducer::SymbolPair::new_values(
                             current_input,
-                            current_input,
+                            COPIED,
                         ));
                 }
+                input_pos += 1;
                 continue;
             }
             self.tape.inner.clear();
             self.tape_locations.clear();
             let tape_pos: u32 = 0;
             let old_input_pos = input_pos;
+            self.match_pos = input_pos;
             // toplevel->match(input_pos, tape_pos);
-            PmatchWalk::entering(&core, toplevel).do_match(input_pos, tape_pos, self);
+            self.match_from(&core, toplevel, input_pos, tape_pos);
             if self.candidate_found() {
                 // We got some output
                 if self.props.locate_mode {
@@ -89,6 +93,7 @@ impl PmatchContainer {
                             printable_input_pos
                                 - u32::try_from(nonmatching_locations.inner.len())
                                     .expect("value out of u32 range"),
+                            nonmatching_pos,
                             &WeightedDoubleTape::new(nonmatching_locations.clone(), 0.0),
                         );
                         nonmatching.output = "@_NONMATCHING_@".to_string();
@@ -102,7 +107,7 @@ impl PmatchContainer {
                     let mut ls: LocationVector = LocationVector::new();
                     let tape_locations = self.tape_locations.clone();
                     for it in tape_locations.iter() {
-                        let l = self.locatefy(printable_input_pos, it);
+                        let l = self.locatefy(printable_input_pos, old_input_pos, it);
                         if self.verbose {
                             debug!("located? {}:{}", l.input, l.output);
                         }
@@ -136,17 +141,20 @@ impl PmatchContainer {
                 if self.verbose {
                     debug!("no candidate found");
                 }
-                self.copy_to_result_syms(current_input, current_input);
-                input_pos += 1;
+                self.copy_to_result_syms(current_input, COPIED);
                 if self.props.locate_mode && self.is_printable_sym(current_input) {
                     printable_input_pos += 1;
+                    if nonmatching_locations.inner.is_empty() {
+                        nonmatching_pos = input_pos;
+                    }
                     nonmatching_locations
                         .inner
                         .push(crate::transducer::SymbolPair::new_values(
                             current_input,
-                            current_input,
+                            COPIED,
                         ));
                 }
+                input_pos += 1;
             }
         }
         if self.props.locate_mode && !nonmatching_locations.inner.is_empty() {
@@ -155,6 +163,7 @@ impl PmatchContainer {
                 printable_input_pos
                     - u32::try_from(nonmatching_locations.inner.len())
                         .expect("value out of u32 range"),
+                nonmatching_pos,
                 &WeightedDoubleTape::new(nonmatching_locations.clone(), 0.0),
             );
             nonmatching.output = "@_NONMATCHING_@".to_string();
@@ -164,6 +173,51 @@ impl PmatchContainer {
             ls.push(nonmatching);
             self.locations.push(ls);
         }
+    }
+
+    /// Tries a match, and tries it again on a stack of its own if it turns out
+    /// to recurse deeper than the caller's may hold.
+    // [spec:hfst:req:pmatch-input.any-stack]
+    fn match_from(
+        &mut self,
+        core: &PmatchCore,
+        net: &PmatchTransducer,
+        input_pos: u32,
+        tape_pos: u32,
+    ) {
+        let allowed = self.recursion_depth_left;
+        if allowed <= SHALLOW {
+            PmatchWalk::entering(core, net).do_match(input_pos, tape_pos, self);
+            return;
+        }
+        // What an attempt leaves behind, and the next one starts from.
+        let best = (self.best_input_pos, self.best_weight);
+        let best_captures = self.best_captures.clone();
+        let running_weight = self.running_weight;
+        let counters = self.counters.clone();
+
+        self.recursion_depth_left = SHALLOW;
+        self.recursion = Recursion::Shallow;
+        PmatchWalk::entering(core, net).do_match(input_pos, tape_pos, self);
+        let recursion = std::mem::replace(&mut self.recursion, Recursion::Allowed);
+        self.recursion_depth_left = allowed;
+        if recursion != Recursion::TooDeep {
+            return;
+        }
+
+        self.tape.inner.clear();
+        self.tape_locations.clear();
+        self.best_result.inner.clear();
+        (self.best_input_pos, self.best_weight) = best;
+        self.best_captures = best_captures;
+        self.running_weight = running_weight;
+        self.counters = counters;
+        let size = (allowed as usize)
+            .saturating_mul(LEVEL_STACK)
+            .min(COMPILE_STACK_SIZE);
+        on_stack(size, || {
+            PmatchWalk::entering(core, net).do_match(input_pos, tape_pos, self);
+        });
     }
 
     // [spec:hfst:def:pmatch.hfst-ol.pmatch-container.match-fn]
@@ -180,7 +234,7 @@ impl PmatchContainer {
         self.props.locate_mode = false;
         self.process(input);
         let result = self.result.clone();
-        self.stringify(&result)
+        self.stringify(&result, 0)
     }
 
     // [spec:hfst:def:pmatch.hfst-ol.pmatch-container.locate-fn]
@@ -223,8 +277,9 @@ impl PmatchContainer {
         {
             let discarded = self.tape.extract_slice(0, tape_pos);
             let best_result = self.best_result.clone();
-            let kept = self.stringify(&best_result);
-            let disc = self.stringify(&discarded);
+            let start = self.match_pos;
+            let kept = self.stringify(&best_result, start);
+            let disc = self.stringify(&discarded, start);
             debug!(
                 "\n\tline {}: conflicting equally weighted matches found, keeping:\n\t{}\n\tdiscarding:\n\t{}\n",
                 self.line_number, kept, disc

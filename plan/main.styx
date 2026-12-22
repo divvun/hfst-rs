@@ -3269,6 +3269,50 @@ children (
                             target-impl ([spec:hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn])
                         }
                     }
+
+                    {
+                        id upstream-bugs.t2.pmatch-loses-text
+                        title "The pmatch runtime loses text it is given: reading one character at a time it looks up the first symbol of a grapheme cluster and moves past the whole cluster, so \"x\" with two accents comes back as \"x\", ☺ without U+FE0F and CR LF without its LF, and every offset divvun-runtime works out after it is wrong. Upstream C++ does the same. A text now keeps the stretch each input symbol stands for, and locations and matches are spelled with it; @...@ spellings in a text and characters past NUL are read as text too"
+                        kind @fix
+                        implements {
+                            target-impl (
+                                [spec:hfst:req:pmatch-input.lossless]
+                                [spec:hfst:sem:pmatch-input.copied-text]
+                                [spec:hfst:sem:pmatch-input.symbols]
+                                [spec:hfst:sem:pmatch-input.character]
+                                [spec:hfst:sem:pmatch-input.modes]
+                                [spec:hfst:sem:pmatch-input.outside-alphabet]
+                                [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.initialize-input-fn+1]
+                                [spec:hfst:sem:pmatch.hfst-ol.pmatch-alphabet.locatefy-fn+1]
+                                [spec:hfst:sem:pmatch.hfst-ol.pmatch-alphabet.stringify-fn+1]
+                            )
+                        }
+                    }
+
+                    {
+                        id upstream-bugs.t2.symbol-trie-recursion
+                        title "A symbol of a few thousand bytes overflows the stack: OlLetterTrie boxed each child in its parent and was freed one recursion level for each byte of the longest symbol, as upstream C++ frees it, and divvun-runtime's 2 MB tokeniser thread took the whole program down with it. HfstTokenizer's MultiCharSymbolTrie did the same. The encoder's trie is one vector of nodes, 60 bytes a node instead of 2.5 KB, and both are built, walked and freed in loops"
+                        kind @fix
+                        implements {
+                            target-impl (
+                                [spec:hfst:sem:transducer.hfst-ol.ol-letter-trie.ol-letter-trie-fn+1]
+                                [spec:hfst:sem:transducer.hfst-ol.ol-letter-trie.add-string-fn+1]
+                                [spec:hfst:sem:transducer.hfst-ol.ol-letter-trie.find-key-fn+1]
+                                [spec:hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.multi-char-symbol-trie-fn+1]
+                                [spec:hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.add-fn+1]
+                                [spec:hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.find-fn+1]
+                            )
+                        }
+                    }
+
+                    {
+                        id upstream-bugs.t2.pmatch-long-word-stack
+                        title "A word of some 3,500 letters, or a repeated compound of a few hundred, overflows the 2 MB stack of divvun-runtime's tokeniser thread and ends the program: a match recurses along its path, about 650 bytes a level in a release build, and the archives allow 5,000 levels. A match is tried with 1,000 levels on the caller's stack and, when it goes deeper, again on a stack sized by what the archive allows. Upstream C++ recurses the same way and is saved by the 8 MB of a main thread"
+                        kind @fix
+                        implements {
+                            target-impl ([spec:hfst:req:pmatch-input.any-stack])
+                        }
+                    }
                 )
             }
 
@@ -7249,6 +7293,15 @@ children (
                         text "Doing → Done (nplan complete)"
                     }
                 )
+            }
+
+            {
+                id runtime-residency.tables-in-place
+                title "Read a pmatch archive's tables in place, out of bytes the caller holds. The mapped-tables node was retired in 2026-09 because one shared copy cost 246 MiB once; se's tokeniser takes 388 MB of private memory in every program that runs its grammar pipeline, for bytes that lie uncompressed in a memory map of the bundle already. PmatchCore::from_bytes takes the owner of the bytes, and entries are decoded as they are looked up, at any alignment and without unsafe code"
+                kind @perf
+                implements {
+                    target-impl ([spec:hfst:req:table-residency.in-place])
+                }
             }
         )
         log (
