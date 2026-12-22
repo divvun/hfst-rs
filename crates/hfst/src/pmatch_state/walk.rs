@@ -241,9 +241,10 @@ impl<'a> PmatchWalk<'a> {
                         let cap = run.get_longest_matching_capture(key, input_pos);
 
                         if cap.1 - cap.0 != 0 {
-                            let slice: Vec<SymbolNumber> = run.input[cap.0..cap.1].to_vec();
-                            run.tape.write_slice(tape_pos, &slice);
                             let span = (cap.1 - cap.0) as u32;
+                            for (cell, &symbol) in (tape_pos..).zip(&run.input[cap.0..cap.1]) {
+                                run.tape.write_pair(cell, symbol, COPIED);
+                            }
                             self.get_analyses(input_pos + span, tape_pos + span, target, run);
                         }
                         i += 1;
@@ -398,9 +399,9 @@ impl<'a> PmatchWalk<'a> {
                     if self.core.alphabet.is_meta_arc(this_output)
                         || (run.list2symbols(this_output) != NO_SYMBOL_NUMBER)
                     {
-                        // we got here via a meta-arc, so look back in the
-                        // input tape to find the symbol we want to write
-                        this_output = run.input[input_pos as usize];
+                        // we got here via a meta-arc, so what we want to write
+                        // is what the input has here
+                        this_output = COPIED;
                         this_input = run.input[input_pos as usize];
                     }
                     if this_input

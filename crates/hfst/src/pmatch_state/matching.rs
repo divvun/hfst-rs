@@ -3,20 +3,6 @@
 use super::*;
 
 impl PmatchContainer {
-    // [spec:hfst:def:pmatch.hfst-ol.pmatch-container.initialize-input-fn]
-    // [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.initialize-input-fn]
-    // [spec:hfst:req:lookup-run-state.pmatch-shared-core]
-    pub fn initialize_input(&mut self, input_s: &str) {
-        let boundary = self.core.alphabet.get_special(SpecialSymbol::boundary);
-        let single = self.single_codepoint_tokenization;
-        // The tokenizer writes the symbols it produces straight into 'input',
-        // which it cannot borrow while admitting into 'self'; hand it the vector
-        // and put it back.
-        let mut input = std::mem::take(&mut self.input);
-        tokenize_input(self, boundary, single, input_s, &mut input);
-        self.input = input;
-    }
-
     // [spec:hfst:def:pmatch.hfst-ol.pmatch-container.has-unsatisfied-rtns-fn]
     // [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.has-unsatisfied-rtns-fn]
     // [spec:hfst:def:pmatch.hfst-ol.pmatch-container.get-unsatisfied-rtn-name-fn]
@@ -55,27 +41,33 @@ impl PmatchContainer {
             .as_deref()
             .expect("toplevel present for match");
         let mut nonmatching_locations = DoubleTape::new();
+        // Where in the input the nonmatching parts begin.
+        let mut nonmatching_pos: u32 = 0;
         while self.has_queued_input(input_pos) {
             self.best_result.inner.clear();
             let current_input = self.input[input_pos as usize];
             if self.core.not_possible_first_symbol(current_input) {
-                self.copy_to_result_syms(current_input, current_input);
-                input_pos += 1;
+                self.copy_to_result_syms(current_input, COPIED);
                 if self.props.locate_mode && self.is_printable_sym(current_input) {
                     printable_input_pos += 1;
+                    if nonmatching_locations.inner.is_empty() {
+                        nonmatching_pos = input_pos;
+                    }
                     nonmatching_locations
                         .inner
                         .push(crate::transducer::SymbolPair::new_values(
                             current_input,
-                            current_input,
+                            COPIED,
                         ));
                 }
+                input_pos += 1;
                 continue;
             }
             self.tape.inner.clear();
             self.tape_locations.clear();
             let tape_pos: u32 = 0;
             let old_input_pos = input_pos;
+            self.match_pos = input_pos;
             // toplevel->match(input_pos, tape_pos);
             PmatchWalk::entering(&core, toplevel).do_match(input_pos, tape_pos, self);
             if self.candidate_found() {
@@ -89,6 +81,7 @@ impl PmatchContainer {
                             printable_input_pos
                                 - u32::try_from(nonmatching_locations.inner.len())
                                     .expect("value out of u32 range"),
+                            nonmatching_pos,
                             &WeightedDoubleTape::new(nonmatching_locations.clone(), 0.0),
                         );
                         nonmatching.output = "@_NONMATCHING_@".to_string();
@@ -102,7 +95,7 @@ impl PmatchContainer {
                     let mut ls: LocationVector = LocationVector::new();
                     let tape_locations = self.tape_locations.clone();
                     for it in tape_locations.iter() {
-                        let l = self.locatefy(printable_input_pos, it);
+                        let l = self.locatefy(printable_input_pos, old_input_pos, it);
                         if self.verbose {
                             debug!("located? {}:{}", l.input, l.output);
                         }
@@ -136,17 +129,20 @@ impl PmatchContainer {
                 if self.verbose {
                     debug!("no candidate found");
                 }
-                self.copy_to_result_syms(current_input, current_input);
-                input_pos += 1;
+                self.copy_to_result_syms(current_input, COPIED);
                 if self.props.locate_mode && self.is_printable_sym(current_input) {
                     printable_input_pos += 1;
+                    if nonmatching_locations.inner.is_empty() {
+                        nonmatching_pos = input_pos;
+                    }
                     nonmatching_locations
                         .inner
                         .push(crate::transducer::SymbolPair::new_values(
                             current_input,
-                            current_input,
+                            COPIED,
                         ));
                 }
+                input_pos += 1;
             }
         }
         if self.props.locate_mode && !nonmatching_locations.inner.is_empty() {
@@ -155,6 +151,7 @@ impl PmatchContainer {
                 printable_input_pos
                     - u32::try_from(nonmatching_locations.inner.len())
                         .expect("value out of u32 range"),
+                nonmatching_pos,
                 &WeightedDoubleTape::new(nonmatching_locations.clone(), 0.0),
             );
             nonmatching.output = "@_NONMATCHING_@".to_string();
@@ -180,7 +177,7 @@ impl PmatchContainer {
         self.props.locate_mode = false;
         self.process(input);
         let result = self.result.clone();
-        self.stringify(&result)
+        self.stringify(&result, 0)
     }
 
     // [spec:hfst:def:pmatch.hfst-ol.pmatch-container.locate-fn]
@@ -223,8 +220,9 @@ impl PmatchContainer {
         {
             let discarded = self.tape.extract_slice(0, tape_pos);
             let best_result = self.best_result.clone();
-            let kept = self.stringify(&best_result);
-            let disc = self.stringify(&discarded);
+            let start = self.match_pos;
+            let kept = self.stringify(&best_result, start);
+            let disc = self.stringify(&discarded, start);
             debug!(
                 "\n\tline {}: conflicting equally weighted matches found, keeping:\n\t{}\n\tdiscarding:\n\t{}\n",
                 self.line_number, kept, disc

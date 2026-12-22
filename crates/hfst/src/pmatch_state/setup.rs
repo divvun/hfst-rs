@@ -15,6 +15,7 @@ impl PmatchContainer {
     pub fn from_core(core: Arc<PmatchCore>) -> PmatchContainer {
         PmatchContainer {
             input: SymbolNumberVector::new(),
+            text: InputText::default(),
             entry_stack: Vec::new(),
             rtn_stacks: RtnCallStacks::new(),
             tape: DoubleTape::new(),
@@ -42,11 +43,12 @@ impl PmatchContainer {
             running_weight: 0.0,
             weight_limit: crate::transducer::INFINITE_WEIGHT,
             stack_depth: 0,
+            match_pos: 0,
             best_input_pos: 0,
             best_weight: 0.0,
             epsilon_path: Vec::new(),
             unicode_cache: Vec::new(),
-            overlay: None,
+            overlay: AlphabetOverlay::default(),
             core,
         }
     }

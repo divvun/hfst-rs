@@ -71,6 +71,23 @@ impl OlLetterTrie {
     }
 }
 
+impl OlLetterTrie {
+    /// Every symbol that spells the start of `bytes`, each with how many bytes
+    /// it spells, shortest first.
+    fn prefixes(&self, bytes: &[u8]) -> impl Iterator<Item = (usize, SymbolNumber)> {
+        let mut trie = Some(self);
+        bytes
+            .iter()
+            .enumerate()
+            .map_while(move |(at, &byte)| {
+                let node = trie?;
+                trie = node.letters[byte as usize].as_deref();
+                Some((at + 1, node.symbols[byte as usize]))
+            })
+            .filter(|&(_, symbol)| symbol != NO_SYMBOL_NUMBER)
+    }
+}
+
 impl Drop for OlLetterTrie {
     // [spec:hfst:def:transducer.hfst-ol.ol-letter-trie.ol-letter-trie-fn]
     // [spec:hfst:sem:transducer.hfst-ol.ol-letter-trie.ol-letter-trie-fn]
@@ -223,6 +240,10 @@ impl Encoder {
         let mut buf = bytes.to_vec();
         buf.push(0);
         self.letters.add_string(&buf, s_num as SymbolNumber);
+    }
+
+    pub(crate) fn prefixes(&self, text: &str) -> impl Iterator<Item = (usize, SymbolNumber)> {
+        self.letters.prefixes(text.as_bytes())
     }
 
     // [spec:hfst:def:transducer.hfst-ol.encoder.find-key-fn]

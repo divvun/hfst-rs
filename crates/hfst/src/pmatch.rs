@@ -191,12 +191,17 @@ pub struct Capture {
     pub name: SymbolNumber,
 }
 
-// [spec:hfst:def:pmatch.hfst-ol.location]
+// [spec:hfst:def:pmatch.hfst-ol.location+1]
 #[derive(Clone, Default)]
 pub struct Location {
     pub start: u32,
     pub length: u32,
+    /// The text matched, as it stands in what was given to match.
     pub input: String,
+    /// `input` as the alphabet spells the symbols read from it. The two differ
+    /// where the text writes a letter in another normal form than the alphabet,
+    /// or with marks the alphabet lacks.
+    pub matched: String,
     pub middle: String, // composted middle tape
     pub output: String,
     pub tag: String,

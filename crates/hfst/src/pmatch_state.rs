@@ -15,7 +15,7 @@
 //! second shared borrow, so nothing is cloned to make it possible.
 // [spec:hfst:req:lookup-run-state.pmatch-shared-core]
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 use web_time::Instant;
 
@@ -28,27 +28,33 @@ use crate::pmatch::{
     LocationVectorVector, PmatchTransducer, RtnCallStacks, RtnStackFrame, SpecialSymbol,
     WeightedDoubleTapeVector, counter_comp,
 };
-use crate::pmatch_core::{PmatchCore, PmatchProperties, SymbolAdmitter, tokenize_input};
+use crate::pmatch_core::{PmatchCore, PmatchProperties};
 use crate::transducer::{
-    DoubleTape, Encoder, NO_COUNTER, NO_SYMBOL_NUMBER, SymbolNumber, SymbolNumberVector,
-    SymbolTable, TransitionTableIndex, UnicodeClassCacheValue, Weight, WeightedDoubleTape,
-    unicode_class_of,
+    DoubleTape, NO_COUNTER, NO_SYMBOL_NUMBER, SymbolNumber, SymbolNumberVector,
+    TransitionTableIndex, UnicodeClassCacheValue, Weight, WeightedDoubleTape, unicode_class_of,
 };
 
+mod input;
 mod matching;
 mod output;
 mod setup;
 mod walk;
 mod walk_bookkeeping;
 
+use input::InputText;
 use walk::PmatchWalk;
 
 // [spec:hfst:def:pmatch.hfst-ol.pmatch-container.epsilon-visit-key]
 // Identifies a plain-epsilon configuration for the #399 cycle guard.
 pub(crate) type EpsilonVisitKey = (SymbolNumber, TransitionTableIndex, u32, u8, i8);
 
-/// Input symbols admitted during a run because the container's alphabet has no
-/// tokenization for them.
+/// The output of a tape cell that copies the text its input stands for. No arc
+/// writes it: a table entry with this output is a state, not an arc.
+// [spec:hfst:sem:pmatch-input.copied-text]
+pub(crate) const COPIED: SymbolNumber = NO_SYMBOL_NUMBER;
+
+/// Characters read during a run that the container's alphabet has no symbol
+/// for.
 ///
 /// The C++ pushed such a symbol straight into the alphabet and the encoder,
 /// which made matching a text a write to the loaded archive. The symbols are
@@ -57,22 +63,11 @@ pub(crate) type EpsilonVisitKey = (SymbolNumber, TransitionTableIndex, u32, u8, 
 /// identity/unknown arcs exactly as it did when the alphabet grew, and the
 /// parallel per-symbol vectors answer for them the way `add_symbol` left them.
 // [spec:hfst:req:lookup-run-state.pmatch-shared-core]
+#[derive(Default)]
 struct AlphabetOverlay {
     /// Adopted symbols in numbering order; entry `n` is symbol `base + n`.
     symbols: Vec<Symbol>,
-    /// Tokenizes only the adopted spellings. Consulted after the container's own
-    /// encoder, so a spelling the container can tokenize always wins — which is
-    /// what the single shared trie did when the symbol was added to it.
-    encoder: Encoder,
-}
-
-impl AlphabetOverlay {
-    fn new() -> Self {
-        AlphabetOverlay {
-            symbols: Vec::new(),
-            encoder: Encoder::new(&SymbolTable::new(), 0),
-        }
-    }
+    numbers: HashMap<Symbol, SymbolNumber>,
 }
 
 /// One run over a loaded pmatch archive: the caller-owned scratch of a match,
@@ -90,6 +85,8 @@ impl AlphabetOverlay {
 pub struct PmatchContainer {
     pub(crate) core: Arc<PmatchCore>,
     pub(crate) input: SymbolNumberVector,
+    /// The text `input` was read from, and what each of its symbols stands for.
+    pub(crate) text: InputText,
     // This tracks the ENTRY and EXIT tags
     pub(crate) entry_stack: Vec<u32>,
     pub(crate) rtn_stacks: RtnCallStacks,
@@ -136,6 +133,8 @@ pub struct PmatchContainer {
     // container. When it's 0, we're in the toplevel, even if the
     // stack of variables is bigger due to having passed through a RTN.
     pub(crate) stack_depth: u32,
+    // Where in the input the match being tried begins
+    pub(crate) match_pos: u32,
     // Where in the input the best candidate so far has gotten to
     pub(crate) best_input_pos: u32,
     pub(crate) best_weight: Weight,
@@ -152,51 +151,12 @@ pub struct PmatchContainer {
     /// Memo of the Unicode class of each symbol, which the C++ kept on the
     /// alphabet — asking the question used to be a write to the loaded archive.
     pub(crate) unicode_cache: Vec<UnicodeClassCacheValue>,
-    /// Built on first admission; absent for the overwhelmingly common run whose
-    /// input the container can tokenize on its own.
-    overlay: Option<AlphabetOverlay>,
+    overlay: AlphabetOverlay,
 }
 
 impl Default for PmatchContainer {
     fn default() -> Self {
         Self::new()
-    }
-}
-
-/// Tokenizing during a run records what the container cannot spell in this
-/// run's overlay, leaving the shared alphabet and encoder untouched.
-// [spec:hfst:req:lookup-run-state.pmatch-shared-core]
-impl SymbolAdmitter for PmatchContainer {
-    fn find_key(&self, buf: &[u8], p: &mut usize) -> Option<SymbolNumber> {
-        let start = *p;
-        if let Some(k) = self
-            .core
-            .encoder
-            .as_ref()
-            .expect("encoder is initialized during container load")
-            .find_key(buf, p)
-        {
-            return Some(k);
-        }
-        // A failed trie descent leaves 'p' part-way in, so the overlay retry
-        // restarts from the spelling's first byte.
-        *p = start;
-        if let Some(overlay) = self.overlay.as_ref()
-            && let Some(k) = overlay.encoder.find_key(buf, p)
-        {
-            return Some(k);
-        }
-        *p = start;
-        None
-    }
-
-    fn admit(&mut self, symbol: Symbol) -> SymbolNumber {
-        let base = self.core.symbol_count;
-        let overlay = self.overlay.get_or_insert_with(AlphabetOverlay::new);
-        let k = base + overlay.symbols.len() as SymbolNumber;
-        overlay.encoder.read_input_symbol(&symbol, k as i32);
-        overlay.symbols.push(symbol);
-        k
     }
 }
 
@@ -220,8 +180,8 @@ impl PmatchContainer {
             return self.core.alphabet.string_from_symbol(symbol);
         }
         self.overlay
-            .as_ref()
-            .and_then(|o| o.symbols.get((symbol - base) as usize))
+            .symbols
+            .get((symbol - base) as usize)
             .expect("a symbol number at or past the alphabet was admitted by this run")
             .clone()
     }

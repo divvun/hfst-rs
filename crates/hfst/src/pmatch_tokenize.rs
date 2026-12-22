@@ -1125,11 +1125,11 @@ pub fn print_location_vector(
             // surround the original input with double quotes. Otherwise we
             // omit the double quotes and assume the rule writer knows what
             // he's doing.
-            if loc_it.output.find(&loc_it.input) == Some(0) {
+            if let Some(tags) = loc_it.output.strip_prefix(loc_it.matched.as_str()) {
                 // The nice case obtains
                 let _ = write!(outstream, "\t\"");
-                print_escaping_backslashes(&loc_it.input, outstream);
-                let _ = write!(outstream, "\"{}", &loc_it.output[loc_it.input.len()..]);
+                print_escaping_backslashes(&loc_it.matched, outstream);
+                let _ = write!(outstream, "\"{tags}");
             } else {
                 let _ = write!(outstream, "\t{}", loc_it.output);
             }
@@ -1165,7 +1165,7 @@ pub fn print_location_vector(
                 &&
                 // We don't print "plain" tokens without any analysis
                 // except if they are the only one present
-                (loc_it.output != loc_it.input || (is_last && !printed_something))
+                (loc_it.output != loc_it.matched || (is_last && !printed_something))
             {
                 let _ = write!(outstream, "{}\t{}", loc_it.input, loc_it.output);
                 // [#500] Match hfst-lookup's xerox layout, which always prints

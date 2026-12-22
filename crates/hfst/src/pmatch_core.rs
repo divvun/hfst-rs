@@ -15,8 +15,8 @@
 //! Loading itself still mutates: an `@L.` symbol list is tokenized against the
 //! alphabet it is being added to, and an initial-symbol list can admit symbols
 //! the archive never declared. Those run against `&mut PmatchCore` before the
-//! `Arc` exists, which is why [`SymbolAdmitter`] has a growing implementation
-//! here and an overlay implementation on the run state.
+//! `Arc` exists, and grow the alphabet itself; a text a run reads is cut by the
+//! run state, which keeps what the alphabet lacks to itself.
 // [spec:hfst:req:lookup-run-state.pmatch-shared-core]
 
 use std::collections::BTreeMap;
@@ -190,104 +190,6 @@ pub struct PmatchCore {
 impl Default for PmatchCore {
     fn default() -> Self {
         Self::new()
-    }
-}
-
-/// How the input tokenizer turns a spelling it cannot find into a symbol
-/// number.
-///
-/// The two implementations differ only in where the new symbol lands: loading
-/// puts it in the alphabet itself, a run puts it in that run's overlay.
-// [spec:hfst:req:lookup-run-state.pmatch-shared-core]
-pub(crate) trait SymbolAdmitter {
-    fn find_key(&self, buf: &[u8], p: &mut usize) -> Option<SymbolNumber>;
-    fn admit(&mut self, symbol: Symbol) -> SymbolNumber;
-}
-
-// [spec:hfst:def:pmatch.hfst-ol.pmatch-container.initialize-input-fn]
-// [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.initialize-input-fn]
-pub(crate) fn tokenize_input(
-    sink: &mut impl SymbolAdmitter,
-    boundary: SymbolNumber,
-    single_codepoint_tokenization: bool,
-    input_s: &str,
-    out: &mut SymbolNumberVector,
-) {
-    out.clear();
-    // The C++ walks a 0-terminated char buffer with a pointer it advances.
-    let mut buf: Vec<u8> = input_s.as_bytes().to_vec();
-    buf.push(0);
-    let mut p: usize = 0;
-    // 'k' lives outside the loop to mirror the C++, where a stale value can
-    // carry over when single-codepoint tokenization finds no bytes to take.
-    let mut k: Option<SymbolNumber> = None;
-    if boundary != NO_SYMBOL_NUMBER {
-        out.push(boundary);
-    }
-    while buf[p] != 0 {
-        let original_input_loc = p;
-        if single_codepoint_tokenization {
-            let bytes_to_tokenize = nByte_grapheme_bytes(&buf[p..buf.len() - 1]);
-            if bytes_to_tokenize > 0 {
-                // memcpy the first bytes_to_tokenize bytes, NUL terminate,
-                // then find_key on that scratch buffer.
-                let mut scratch: Vec<u8> = buf[p..p + bytes_to_tokenize as usize].to_vec();
-                scratch.push(0);
-                let mut sp: usize = 0;
-                k = sink.find_key(&scratch, &mut sp);
-                if k.is_some() {
-                    p += bytes_to_tokenize as usize;
-                }
-            }
-        } else {
-            k = sink.find_key(&buf, &mut p);
-        }
-        let key = match k {
-            Some(key) => key,
-            None => {
-                // Regular tokenization failed
-                p = original_input_loc;
-                let mut bytes_to_tokenize = nByte_grapheme_bytes(&buf[p..buf.len() - 1]);
-                if bytes_to_tokenize == 0 {
-                    // if utf-8 tokenization fails too, just grab a byte
-                    bytes_to_tokenize = 1;
-                }
-                let new_symbol_bytes = buf[p..p + bytes_to_tokenize as usize].to_vec();
-                let new_symbol =
-                    Symbol::from(String::from_utf8_lossy(&new_symbol_bytes).into_owned());
-                p += bytes_to_tokenize as usize;
-                let key = sink.admit(new_symbol);
-                k = Some(key);
-                key
-            }
-        };
-        out.push(key);
-    }
-    if boundary != NO_SYMBOL_NUMBER {
-        out.push(boundary);
-    }
-}
-
-/// Tokenizing during load grows the alphabet, the encoder and the symbol count
-/// in place — the archive is still being read, so there is nothing to share
-/// yet and no overlay to keep the growth out of.
-impl SymbolAdmitter for PmatchCore {
-    fn find_key(&self, buf: &[u8], p: &mut usize) -> Option<SymbolNumber> {
-        self.encoder
-            .as_ref()
-            .expect("encoder is initialized during container load")
-            .find_key(buf, p)
-    }
-
-    fn admit(&mut self, symbol: Symbol) -> SymbolNumber {
-        self.alphabet.add_symbol(&symbol);
-        self.encoder
-            .as_mut()
-            .expect("encoder is initialized during container load")
-            .read_input_symbol(&symbol, self.symbol_count as i32);
-        let key = self.symbol_count;
-        self.symbol_count += 1;
-        key
     }
 }
 
@@ -607,17 +509,49 @@ impl PmatchCore {
         }
     }
 
-    // [spec:hfst:def:pmatch.hfst-ol.pmatch-container.symbol-vector-from-symbols-fn]
-    // [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.symbol-vector-from-symbols-fn]
+    // [spec:hfst:def:pmatch.hfst-ol.pmatch-container.symbol-vector-from-symbols-fn+1]
+    // [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.symbol-vector-from-symbols-fn+1]
     pub fn symbol_vector_from_symbols(&mut self, symbols: &str) -> SymbolNumberVector {
-        let boundary = self.alphabet.get_special(SpecialSymbol::boundary);
-        let mut input = SymbolNumberVector::new();
-        tokenize_input(self, boundary, false, symbols, &mut input);
-        if boundary != NO_SYMBOL_NUMBER {
-            // SymbolNumberVector(input.begin() + 1, input.end() - 1)
-            return input[1..input.len() - 1].to_vec();
+        let mut numbers = SymbolNumberVector::new();
+        let mut rest = symbols;
+        while !rest.is_empty() {
+            let known = self.encoder().prefixes(rest).last();
+            let (length, symbol) = known.unwrap_or_else(|| {
+                let length = nByte_grapheme_bytes(rest.as_bytes()).max(1) as usize;
+                (length, self.admit(&rest[..length]))
+            });
+            numbers.push(symbol);
+            rest = &rest[length..];
         }
-        input
+        numbers
+    }
+
+    /// Adds a symbol to the alphabet. The archive is still being read, so there
+    /// is nothing to share yet and no run to keep it for.
+    fn admit(&mut self, symbol: &str) -> SymbolNumber {
+        self.alphabet.add_symbol_str(symbol);
+        let number = self.symbol_count;
+        self.encoder
+            .as_mut()
+            .expect("encoder is initialized during container load")
+            .read_input_symbol(symbol, number as i32);
+        self.symbol_count += 1;
+        number
+    }
+
+    /// The symbols a text can start with, each with how many bytes of it the
+    /// symbol spells, shortest first.
+    // [spec:hfst:sem:pmatch-input.symbols]
+    pub(crate) fn text_symbols(&self, text: &str) -> impl Iterator<Item = (usize, SymbolNumber)> {
+        self.encoder().prefixes(text).filter(|&(_, symbol)| {
+            PmatchAlphabet::is_printable(&self.alphabet.get_symbol_table()[symbol as usize])
+        })
+    }
+
+    fn encoder(&self) -> &Encoder {
+        self.encoder
+            .as_ref()
+            .expect("encoder is initialized during container load")
     }
 
     /// How many symbols the loaded alphabet names. Matching never moves this —

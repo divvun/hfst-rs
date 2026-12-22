@@ -353,12 +353,9 @@ struct Cursor<'a> {
 
 impl Cursor<'_> {
     /// The byte span of the text that spells `symbols`, the next input
-    /// symbols the tokeniser printed. Each is looked for from the cursor on
-    /// rather than at it: text the tokeniser reads without printing (a
-    /// special symbol's spelling, a combining mark that one-grapheme reading
-    /// folds into the symbol before it) lies between printed symbols, and
-    /// belongs to the span around it. The hazard is that such text may also
-    /// spell the next symbol, which is then found inside it.
+    /// symbols the tokeniser printed. The tokeniser prints all it reads, as it
+    /// reads it, so they follow the cursor; each is looked for from there on,
+    /// and text left unprinted would belong to the span around it.
     fn span(&mut self, symbols: &[Symbol]) -> (usize, usize) {
         let mut start = None;
         for symbol in symbols {
@@ -697,6 +694,57 @@ mod tests {
         assert_eq!(cg(&found), printed);
         let cat = found.iter().find(|t| t.surface == "🐱").expect("a cat");
         assert_eq!(cat.end - cat.start, 4, "an astral character is four bytes");
+    }
+
+    // [spec:hfst:req:pmatch-input.lossless/test]
+    // [spec:hfst:req:javascript.tokenise/test]
+    // [spec:hfst:req:python.tokenise/test]
+    #[test]
+    fn tokens_cover_marks_and_joined_emoji() -> Result<(), String> {
+        struct Covered {
+            text: String,
+            tokens: Vec<Token>,
+        }
+
+        fn cover_their_texts(covered: Vec<Covered>) -> Result<(), String> {
+            for Covered { text, tokens } in covered {
+                let mut end = 0;
+                for token in &tokens {
+                    if token.start != end || text[token.start..token.end] != token.surface {
+                        return Err(format!("{token:?} does not go on from {end} in {text:?}"));
+                    }
+                    end = token.end;
+                }
+                if end != text.len() {
+                    return Err(format!("the tokens of {text:?} end at {end}"));
+                }
+            }
+            Ok(())
+        }
+
+        fn step() -> Vec<Covered> {
+            let mut container = load(&fixture()).expect("the fixture loads");
+            let text =
+                "cat\u{301} 🐱\u{fe0f} saw 👨\u{200d}👩\u{200d}👧\r\na\u{30a} @BOUNDARY@ dog.";
+            [false, true]
+                .into_iter()
+                .map(|multichar| {
+                    let options = TokeniseOptions {
+                        selection: Selection {
+                            print_all: Some(true),
+                            tokenize_multichar: Some(multichar),
+                            ..Selection::default()
+                        },
+                        ..TokeniseOptions::default()
+                    };
+                    Covered {
+                        text: text.to_owned(),
+                        tokens: tokens(&mut container, text, &options),
+                    }
+                })
+                .collect()
+        }
+        cover_their_texts(step())
     }
 
     // [spec:hfst:req:python.threads+1/test]

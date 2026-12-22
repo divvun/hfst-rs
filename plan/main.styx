@@ -3269,6 +3269,25 @@ children (
                             target-impl ([spec:hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn])
                         }
                     }
+
+                    {
+                        id upstream-bugs.t2.pmatch-loses-text
+                        title "The pmatch runtime loses text it is given: reading one character at a time it looks up the first symbol of a grapheme cluster and moves past the whole cluster, so \"x\" with two accents comes back as \"x\", ☺ without U+FE0F and CR LF without its LF, and every offset divvun-runtime works out after it is wrong. Upstream C++ does the same. A text now keeps the stretch each input symbol stands for, and locations and matches are spelled with it; @...@ spellings in a text and characters past NUL are read as text too"
+                        kind @fix
+                        implements {
+                            target-impl (
+                                [spec:hfst:req:pmatch-input.lossless]
+                                [spec:hfst:sem:pmatch-input.copied-text]
+                                [spec:hfst:sem:pmatch-input.symbols]
+                                [spec:hfst:sem:pmatch-input.character]
+                                [spec:hfst:sem:pmatch-input.modes]
+                                [spec:hfst:sem:pmatch-input.outside-alphabet]
+                                [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.initialize-input-fn+1]
+                                [spec:hfst:sem:pmatch.hfst-ol.pmatch-alphabet.locatefy-fn+1]
+                                [spec:hfst:sem:pmatch.hfst-ol.pmatch-alphabet.stringify-fn+1]
+                            )
+                        }
+                    }
                 )
             }
 

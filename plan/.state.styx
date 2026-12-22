@@ -1,218 +1,227 @@
-schema_version 7
+schema_version 8
 
 last_sync_at 2026-12-04T00:05:40.827432Z
 
 rule_versions (
-    {id determinize-envelope.bounded-strategies, version 0}
-    {id determinize-envelope.input-scaled-floors, version 0}
-    {id determinize-envelope.relation-preserved, version 0}
-    {id determinize-envelope.transition-axis, version 0}
-    {id dhfst.acceptor-distance, version 0}
-    {id dhfst.acceptor-layout, version 0}
-    {id dhfst.acceptor-meta, version 0}
-    {id dhfst.acceptor-placement, version 0}
-    {id dhfst.acceptor-reader, version 0}
-    {id dhfst.acceptor-self-check, version 0}
-    {id dhfst.acceptor-source, version 0}
-    {id dhfst.acceptor-write, version 0}
-    {id dhfst.bhfst-member, version 2}
-    {id dhfst.encoding, version 0}
-    {id dhfst.fst2fst, version 2}
-    {id dhfst.header, version 2}
-    {id dhfst.layout, version 0}
-    {id dhfst.meta, version 1}
-    {id dhfst.reader, version 0}
-    {id dhfst.regular-symbol, version 0}
-    {id dhfst.self-check, version 0}
-    {id dhfst.source-model, version 0}
-    {id dhfst.write, version 1}
-    {id embed.compile, version 0}
-    {id embed.compile-diagnostics, version 0}
-    {id embed.compile-files, version 0}
-    {id embed.no-panic, version 0}
-    {id embed.operations, version 0}
-    {id embed.tools, version 0}
-    {id embed.tools-in-library, version 0}
-    {id embed.transducer, version 0}
-    {id embed.writers, version 0}
-    {id flag-elimination.reachable-product, version 0}
-    {id flag-elimination.relation, version 0}
-    {id flag-encode-symbol-tables.table-parity, version 0}
-    {id foma-transducer.hfst.implementations.foma-transducer.resource-controlled-compose, version 0}
-    {id general-lookup-termination.enumeration-divergence, version 0}
-    {id general-lookup-termination.no-cycle-count-termination, version 0}
-    {id general-lookup-termination.non-progressing-cycle, version 0}
-    {id general-lookup-termination.progress-resets-the-trap, version 0}
-    {id hfst-extract-strings.hfst.extract-strings-cb.operator-fn, version 1}
-    {id hfst-fst2strings.callback.operator-fn, version 1}
-    {id hfst-ol-transducer.hfst.implementations.extract-paths-fn, version 2}
-    {id hfst-ol-transducer.hfst.implementations.hfst-ol-transducer.extract-paths-fn, version 2}
-    {id javascript.compile-errors, version 0}
-    {id javascript.compile-files, version 0}
-    {id javascript.compile-module, version 0}
-    {id javascript.compile-parity, version 0}
-    {id javascript.dhfst, version 2}
-    {id javascript.diagnostics-as-data, version 0}
-    {id javascript.errors, version 1}
-    {id javascript.handle-lifetime, version 1}
-    {id javascript.hfst-js-parity, version 2}
-    {id javascript.init, version 1}
-    {id javascript.load-bytes, version 2}
-    {id javascript.logging, version 0}
-    {id javascript.lookup, version 0}
-    {id javascript.named-file-resolver, version 0}
-    {id javascript.native-parity, version 2}
-    {id javascript.no-host-traps, version 0}
-    {id javascript.optimised-lookup, version 2}
-    {id javascript.packages, version 3}
-    {id javascript.portable-build, version 1}
-    {id javascript.read-only-module, version 0}
-    {id javascript.tokenise, version 0}
-    {id javascript.typed-surface, version 1}
-    {id javascript.version, version 0}
-    {id javascript.xfst-output-sink, version 0}
-    {id lookup-run-state.caller-owned-scratch, version 0}
-    {id lookup-run-state.immutable-core, version 0}
-    {id lookup-run-state.out-of-alphabet-overlay, version 0}
-    {id lookup-run-state.pmatch-shared-core, version 0}
-    {id ol-lookup-enumeration.meta-arc-output, version 0}
-    {id ol-lookup-enumeration.meta-arc-restriction, version 0}
-    {id ol-lookup-enumeration.no-internal-work-cap, version 0}
-    {id ol-lookup-enumeration.out-of-alphabet-input, version 0}
-    {id ol-lookup-enumeration.representation-independence, version 0}
-    {id pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn, version 1}
-    {id prediction-evaluation.external, version 0}
-    {id prediction-evaluation.held-out, version 0}
-    {id prediction-evaluation.keystrokes, version 0}
-    {id prediction-evaluation.report, version 0}
-    {id prediction-model.budget, version 0}
-    {id prediction-model.faces, version 0}
-    {id prediction-model.file, version 1}
-    {id prediction-model.form-score, version 0}
-    {id prediction-model.format, version 0}
-    {id prediction-model.input, version 0}
-    {id prediction-model.order, version 0}
-    {id prediction-model.rank-only, version 0}
-    {id prediction-model.same-grammar, version 0}
-    {id prediction-model.word-forms, version 0}
-    {id prediction-model.word-score, version 0}
-    {id prediction-units.boundary, version 3}
-    {id prediction-units.classes, version 0}
-    {id prediction-units.enclitic, version 0}
-    {id prediction-units.ending, version 1}
-    {id prediction-units.filter, version 0}
-    {id prediction-units.format, version 2}
-    {id prediction-units.grammar, version 2}
-    {id prediction-units.hidden, version 0}
-    {id prediction-units.labels, version 0}
-    {id prediction-units.prefix, version 0}
-    {id prediction-units.stem, version 0}
-    {id prediction.bounded, version 0}
-    {id prediction.complete, version 0}
-    {id prediction.entry, version 0}
-    {id prediction.flags, version 0}
-    {id prediction.generator-decides, version 0}
-    {id prediction.preview, version 0}
-    {id prediction.realise, version 0}
-    {id prediction.script-edges, version 0}
-    {id prediction.seen-forms, version 0}
-    {id prediction.session, version 0}
-    {id prediction.state, version 0}
-    {id prediction.unit, version 0}
-    {id prediction.views, version 0}
-    {id prediction.whole-words, version 0}
-    {id python.compile, version 0}
-    {id python.compile-errors, version 0}
-    {id python.compile-parity, version 0}
-    {id python.dhfst, version 0}
-    {id python.errors, version 0}
-    {id python.load, version 1}
-    {id python.logging, version 0}
-    {id python.lookup, version 0}
-    {id python.module, version 0}
-    {id python.operations, version 0}
-    {id python.parity, version 0}
-    {id python.threads, version 1}
-    {id python.tokenise, version 0}
-    {id python.transducer, version 0}
-    {id python.typed, version 0}
-    {id python.writers, version 0}
-    {id swift.build, version 0}
-    {id swift.compile, version 0}
-    {id swift.compile-errors, version 0}
-    {id swift.compile-files, version 0}
-    {id swift.compile-parity, version 0}
-    {id swift.compile-product, version 1}
-    {id swift.compile-stack, version 0}
-    {id swift.dhfst, version 0}
-    {id swift.errors, version 0}
-    {id swift.linking, version 1}
-    {id swift.load, version 0}
-    {id swift.logging, version 1}
-    {id swift.lookup, version 0}
-    {id swift.names, version 0}
-    {id swift.operations, version 0}
-    {id swift.package, version 0}
-    {id swift.parity, version 0}
-    {id swift.platforms, version 0}
-    {id swift.registry, version 1}
-    {id swift.runtime-product, version 0}
-    {id swift.threads, version 0}
-    {id swift.tokenise, version 0}
-    {id swift.transducer, version 0}
-    {id swift.version, version 0}
-    {id swift.writers, version 0}
-    {id table-residency.single-copy-load, version 0}
-    {id table-residency.untrusted-size-fields, version 0}
-    {id table-residency.views-not-copies, version 0}
-    {id tropical-weight-transducer.hfst.implementations.extract-paths-fn, version 2}
-    {id tropical-weight-transducer.hfst.implementations.tropical-weight-transducer.extract-paths-fn, version 2}
-    {id twolc-compiler.hfst.twolcpre2.complete-alphabet-fn, version 1}
-    {id virtual-flag-algebra.backend-core, version 0}
-    {id virtual-flag-algebra.frontend-compose, version 0}
-    {id virtual-flag-algebra.intersection, version 0}
-    {id virtual-flag-algebra.language-gates, version 0}
-    {id virtual-flag-algebra.materialized-reference, version 0}
-    {id virtual-flag-algebra.special-compose, version 0}
-    {id virtual-flag-algebra.subtraction, version 0}
-    {id xfst-cmd.alias, version 0}
-    {id xfst-cmd.ambiguity, version 0}
-    {id xfst-cmd.apply-med, version 0}
-    {id xfst-cmd.errors-are-values, version 0}
-    {id xfst-cmd.failed-command-no-effect, version 0}
-    {id xfst-cmd.help, version 0}
-    {id xfst-cmd.interactive-prompt, version 0}
-    {id xfst-cmd.io-errors, version 0}
-    {id xfst-cmd.list-range, version 0}
-    {id xfst-cmd.no-dead-surface, version 0}
-    {id xfst-cmd.no-placeholders, version 0}
-    {id xfst-cmd.pmatch-quotient-subtract, version 0}
-    {id xfst-cmd.print-counts, version 0}
-    {id xfst-cmd.read-prolog, version 0}
-    {id xfst-cmd.read-word-lists, version 0}
-    {id xfst-cmd.replace-context-symbol, version 0}
-    {id xfst-cmd.shell-cancel, version 0}
-    {id xfst-cmd.shell-cancel-foma, version 0}
-    {id xfst-cmd.shell-complete-commands, version 0}
-    {id xfst-cmd.shell-completion, version 0}
-    {id xfst-cmd.shell-in-library, version 0}
-    {id xfst-cmd.shell-line-editing, version 0}
-    {id xfst-cmd.shell-messages, version 0}
-    {id xfst-cmd.shell-session-edges, version 0}
-    {id xfst-cmd.shell-word-modes, version 0}
-    {id xfst-cmd.sort, version 0}
-    {id xfst-cmd.source, version 0}
-    {id xfst-cmd.string-escapes, version 0}
-    {id xfst-cmd.substring, version 0}
-    {id xfst-cmd.terminal-output, version 0}
-    {id xfst-cmd.variables-take-effect, version 0}
-    {id xfst-cmd.write-word-lists, version 0}
-    {id xre-finalization.root-optimize, version 0}
-    {id xre-replace-pass.boundary-contexts, version 0}
-    {id xre-replace-pass.cli, version 0}
-    {id xre-replace-pass.refusals, version 0}
-    {id xre-replace-pass.relation, version 0}
-    {id xre-replace-pass.shape, version 0}
+    {id hfst:def:dhfst.regular-symbol, version 0}
+    {id hfst:def:embed.tools, version 0}
+    {id hfst:def:javascript.packages, version 3}
+    {id hfst:def:prediction-evaluation.keystrokes, version 0}
+    {id hfst:def:prediction-model.file, version 1}
+    {id hfst:def:prediction-units.grammar, version 2}
+    {id hfst:def:prediction.state, version 0}
+    {id hfst:def:prediction.unit, version 0}
+    {id hfst:def:swift.package, version 0}
+    {id hfst:req:determinize-envelope.bounded-strategies, version 0}
+    {id hfst:req:determinize-envelope.input-scaled-floors, version 0}
+    {id hfst:req:determinize-envelope.relation-preserved, version 0}
+    {id hfst:req:determinize-envelope.transition-axis, version 0}
+    {id hfst:req:embed.compile, version 0}
+    {id hfst:req:embed.compile-diagnostics, version 0}
+    {id hfst:req:embed.compile-files, version 0}
+    {id hfst:req:embed.no-panic, version 0}
+    {id hfst:req:embed.operations, version 0}
+    {id hfst:req:embed.tools-in-library, version 0}
+    {id hfst:req:embed.transducer, version 0}
+    {id hfst:req:embed.writers, version 0}
+    {id hfst:req:flag-elimination.reachable-product, version 0}
+    {id hfst:req:flag-elimination.relation, version 0}
+    {id hfst:req:flag-encode-symbol-tables.table-parity, version 0}
+    {id hfst:req:foma-transducer.hfst.implementations.foma-transducer.resource-controlled-compose, version 0}
+    {id hfst:req:general-lookup-termination.no-cycle-count-termination, version 0}
+    {id hfst:req:general-lookup-termination.non-progressing-cycle, version 0}
+    {id hfst:req:general-lookup-termination.progress-resets-the-trap, version 0}
+    {id hfst:req:javascript.compile-errors, version 0}
+    {id hfst:req:javascript.compile-files, version 0}
+    {id hfst:req:javascript.compile-module, version 0}
+    {id hfst:req:javascript.compile-parity, version 0}
+    {id hfst:req:javascript.dhfst, version 2}
+    {id hfst:req:javascript.diagnostics-as-data, version 0}
+    {id hfst:req:javascript.errors, version 1}
+    {id hfst:req:javascript.handle-lifetime, version 1}
+    {id hfst:req:javascript.hfst-js-parity, version 2}
+    {id hfst:req:javascript.init, version 1}
+    {id hfst:req:javascript.load-bytes, version 2}
+    {id hfst:req:javascript.logging, version 0}
+    {id hfst:req:javascript.lookup, version 0}
+    {id hfst:req:javascript.named-file-resolver, version 0}
+    {id hfst:req:javascript.native-parity, version 2}
+    {id hfst:req:javascript.no-host-traps, version 0}
+    {id hfst:req:javascript.optimised-lookup, version 2}
+    {id hfst:req:javascript.portable-build, version 1}
+    {id hfst:req:javascript.read-only-module, version 0}
+    {id hfst:req:javascript.tokenise, version 0}
+    {id hfst:req:javascript.typed-surface, version 1}
+    {id hfst:req:javascript.version, version 0}
+    {id hfst:req:javascript.xfst-output-sink, version 0}
+    {id hfst:req:lookup-run-state.caller-owned-scratch, version 0}
+    {id hfst:req:lookup-run-state.immutable-core, version 0}
+    {id hfst:req:lookup-run-state.out-of-alphabet-overlay, version 0}
+    {id hfst:req:lookup-run-state.pmatch-shared-core, version 0}
+    {id hfst:req:ol-lookup-enumeration.meta-arc-output, version 0}
+    {id hfst:req:ol-lookup-enumeration.no-internal-work-cap, version 0}
+    {id hfst:req:ol-lookup-enumeration.out-of-alphabet-input, version 0}
+    {id hfst:req:ol-lookup-enumeration.representation-independence, version 0}
+    {id hfst:req:pmatch-input.lossless, version 0}
+    {id hfst:req:prediction-evaluation.external, version 0}
+    {id hfst:req:prediction-evaluation.held-out, version 0}
+    {id hfst:req:prediction-evaluation.report, version 0}
+    {id hfst:req:prediction-model.budget, version 0}
+    {id hfst:req:prediction-model.faces, version 0}
+    {id hfst:req:prediction-model.input, version 0}
+    {id hfst:req:prediction-model.rank-only, version 0}
+    {id hfst:req:prediction-model.same-grammar, version 0}
+    {id hfst:req:prediction-model.word-forms, version 0}
+    {id hfst:req:prediction.bounded, version 0}
+    {id hfst:req:prediction.flags, version 0}
+    {id hfst:req:prediction.generator-decides, version 0}
+    {id hfst:req:prediction.realise, version 0}
+    {id hfst:req:prediction.script-edges, version 0}
+    {id hfst:req:prediction.views, version 0}
+    {id hfst:req:python.compile, version 0}
+    {id hfst:req:python.compile-errors, version 0}
+    {id hfst:req:python.compile-parity, version 0}
+    {id hfst:req:python.dhfst, version 0}
+    {id hfst:req:python.errors, version 0}
+    {id hfst:req:python.load, version 1}
+    {id hfst:req:python.logging, version 0}
+    {id hfst:req:python.lookup, version 0}
+    {id hfst:req:python.module, version 0}
+    {id hfst:req:python.operations, version 0}
+    {id hfst:req:python.parity, version 0}
+    {id hfst:req:python.threads, version 1}
+    {id hfst:req:python.tokenise, version 0}
+    {id hfst:req:python.transducer, version 0}
+    {id hfst:req:python.typed, version 0}
+    {id hfst:req:python.writers, version 0}
+    {id hfst:req:swift.build, version 0}
+    {id hfst:req:swift.compile, version 0}
+    {id hfst:req:swift.compile-errors, version 0}
+    {id hfst:req:swift.compile-files, version 0}
+    {id hfst:req:swift.compile-parity, version 0}
+    {id hfst:req:swift.compile-product, version 1}
+    {id hfst:req:swift.compile-stack, version 0}
+    {id hfst:req:swift.dhfst, version 0}
+    {id hfst:req:swift.errors, version 0}
+    {id hfst:req:swift.linking, version 1}
+    {id hfst:req:swift.load, version 0}
+    {id hfst:req:swift.logging, version 1}
+    {id hfst:req:swift.lookup, version 0}
+    {id hfst:req:swift.names, version 0}
+    {id hfst:req:swift.operations, version 0}
+    {id hfst:req:swift.parity, version 0}
+    {id hfst:req:swift.platforms, version 0}
+    {id hfst:req:swift.registry, version 1}
+    {id hfst:req:swift.runtime-product, version 0}
+    {id hfst:req:swift.threads, version 0}
+    {id hfst:req:swift.tokenise, version 0}
+    {id hfst:req:swift.transducer, version 0}
+    {id hfst:req:swift.version, version 0}
+    {id hfst:req:swift.writers, version 0}
+    {id hfst:req:table-residency.single-copy-load, version 0}
+    {id hfst:req:table-residency.untrusted-size-fields, version 0}
+    {id hfst:req:table-residency.views-not-copies, version 0}
+    {id hfst:req:virtual-flag-algebra.backend-core, version 0}
+    {id hfst:req:virtual-flag-algebra.frontend-compose, version 0}
+    {id hfst:req:virtual-flag-algebra.intersection, version 0}
+    {id hfst:req:virtual-flag-algebra.language-gates, version 0}
+    {id hfst:req:virtual-flag-algebra.materialized-reference, version 0}
+    {id hfst:req:virtual-flag-algebra.special-compose, version 0}
+    {id hfst:req:virtual-flag-algebra.subtraction, version 0}
+    {id hfst:req:xfst-cmd.errors-are-values, version 0}
+    {id hfst:req:xfst-cmd.failed-command-no-effect, version 0}
+    {id hfst:req:xfst-cmd.help, version 0}
+    {id hfst:req:xfst-cmd.interactive-prompt, version 0}
+    {id hfst:req:xfst-cmd.io-errors, version 0}
+    {id hfst:req:xfst-cmd.no-dead-surface, version 0}
+    {id hfst:req:xfst-cmd.no-placeholders, version 0}
+    {id hfst:req:xfst-cmd.shell-cancel, version 0}
+    {id hfst:req:xfst-cmd.shell-cancel-foma, version 0}
+    {id hfst:req:xfst-cmd.shell-complete-commands, version 0}
+    {id hfst:req:xfst-cmd.shell-completion, version 0}
+    {id hfst:req:xfst-cmd.shell-in-library, version 0}
+    {id hfst:req:xfst-cmd.shell-line-editing, version 0}
+    {id hfst:req:xfst-cmd.shell-session-edges, version 0}
+    {id hfst:req:xfst-cmd.shell-word-modes, version 0}
+    {id hfst:req:xfst-cmd.source, version 0}
+    {id hfst:req:xfst-cmd.variables-take-effect, version 0}
+    {id hfst:req:xre-finalization.root-optimize, version 0}
+    {id hfst:req:xre-replace-pass.boundary-contexts, version 0}
+    {id hfst:req:xre-replace-pass.cli, version 0}
+    {id hfst:req:xre-replace-pass.refusals, version 0}
+    {id hfst:req:xre-replace-pass.relation, version 0}
+    {id hfst:req:xre-replace-pass.shape, version 0}
+    {id hfst:sem:dhfst.acceptor-distance, version 0}
+    {id hfst:sem:dhfst.acceptor-layout, version 0}
+    {id hfst:sem:dhfst.acceptor-meta, version 0}
+    {id hfst:sem:dhfst.acceptor-placement, version 0}
+    {id hfst:sem:dhfst.acceptor-reader, version 0}
+    {id hfst:sem:dhfst.acceptor-self-check, version 0}
+    {id hfst:sem:dhfst.acceptor-source, version 0}
+    {id hfst:sem:dhfst.acceptor-write, version 0}
+    {id hfst:sem:dhfst.bhfst-member, version 2}
+    {id hfst:sem:dhfst.encoding, version 0}
+    {id hfst:sem:dhfst.fst2fst, version 2}
+    {id hfst:sem:dhfst.header, version 2}
+    {id hfst:sem:dhfst.layout, version 0}
+    {id hfst:sem:dhfst.meta, version 1}
+    {id hfst:sem:dhfst.reader, version 0}
+    {id hfst:sem:dhfst.self-check, version 0}
+    {id hfst:sem:dhfst.source-model, version 0}
+    {id hfst:sem:dhfst.write, version 1}
+    {id hfst:sem:general-lookup-termination.enumeration-divergence, version 0}
+    {id hfst:sem:hfst-extract-strings.hfst.extract-strings-cb.operator-fn, version 1}
+    {id hfst:sem:hfst-fst2strings.callback.operator-fn, version 1}
+    {id hfst:sem:hfst-ol-transducer.hfst.implementations.extract-paths-fn, version 2}
+    {id hfst:sem:hfst-ol-transducer.hfst.implementations.hfst-ol-transducer.extract-paths-fn, version 2}
+    {id hfst:sem:ol-lookup-enumeration.meta-arc-restriction, version 0}
+    {id hfst:sem:pmatch-input.character, version 0}
+    {id hfst:sem:pmatch-input.copied-text, version 0}
+    {id hfst:sem:pmatch-input.modes, version 0}
+    {id hfst:sem:pmatch-input.outside-alphabet, version 0}
+    {id hfst:sem:pmatch-input.symbols, version 0}
+    {id hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn, version 1}
+    {id hfst:sem:pmatch.hfst-ol.pmatch-alphabet.locatefy-fn, version 1}
+    {id hfst:sem:pmatch.hfst-ol.pmatch-alphabet.stringify-fn, version 1}
+    {id hfst:sem:pmatch.hfst-ol.pmatch-container.initialize-input-fn, version 1}
+    {id hfst:sem:prediction-model.form-score, version 0}
+    {id hfst:sem:prediction-model.order, version 0}
+    {id hfst:sem:prediction-model.word-score, version 0}
+    {id hfst:sem:prediction-units.boundary, version 3}
+    {id hfst:sem:prediction-units.classes, version 0}
+    {id hfst:sem:prediction-units.enclitic, version 0}
+    {id hfst:sem:prediction-units.ending, version 1}
+    {id hfst:sem:prediction-units.filter, version 0}
+    {id hfst:sem:prediction-units.hidden, version 0}
+    {id hfst:sem:prediction-units.labels, version 0}
+    {id hfst:sem:prediction-units.prefix, version 0}
+    {id hfst:sem:prediction-units.stem, version 0}
+    {id hfst:sem:prediction.complete, version 0}
+    {id hfst:sem:prediction.entry, version 0}
+    {id hfst:sem:prediction.preview, version 0}
+    {id hfst:sem:prediction.seen-forms, version 0}
+    {id hfst:sem:prediction.session, version 0}
+    {id hfst:sem:prediction.whole-words, version 0}
+    {id hfst:sem:tropical-weight-transducer.hfst.implementations.extract-paths-fn, version 2}
+    {id hfst:sem:tropical-weight-transducer.hfst.implementations.tropical-weight-transducer.extract-paths-fn, version 2}
+    {id hfst:sem:twolc-compiler.hfst.twolcpre2.complete-alphabet-fn, version 1}
+    {id hfst:sem:xfst-cmd.alias, version 0}
+    {id hfst:sem:xfst-cmd.ambiguity, version 0}
+    {id hfst:sem:xfst-cmd.apply-med, version 0}
+    {id hfst:sem:xfst-cmd.list-range, version 0}
+    {id hfst:sem:xfst-cmd.pmatch-quotient-subtract, version 0}
+    {id hfst:sem:xfst-cmd.print-counts, version 0}
+    {id hfst:sem:xfst-cmd.read-prolog, version 0}
+    {id hfst:sem:xfst-cmd.read-word-lists, version 0}
+    {id hfst:sem:xfst-cmd.replace-context-symbol, version 0}
+    {id hfst:sem:xfst-cmd.shell-messages, version 0}
+    {id hfst:sem:xfst-cmd.sort, version 0}
+    {id hfst:sem:xfst-cmd.string-escapes, version 0}
+    {id hfst:sem:xfst-cmd.substring, version 0}
+    {id hfst:sem:xfst-cmd.terminal-output, version 0}
+    {id hfst:sem:xfst-cmd.write-word-lists, version 0}
+    {id hfst:syn:prediction-model.format, version 0}
+    {id hfst:syn:prediction-units.format, version 2}
 )
 
 derived_priorities (
@@ -437,6 +446,7 @@ derived_priorities (
     {id twolc-sigma-numbering-permutation, priority 0, derived_at 2026-08-18T11:19:03.814367Z}
     {id unary-driver, priority 0, derived_at 2026-08-21T21:18:14.374864Z}
     {id upstream-bugs.t2.giellacg-sibling-subreadings, priority 0, derived_at 2026-12-04T00:12:46.938129Z}
+    {id upstream-bugs.t2.pmatch-loses-text, priority 0, derived_at 2026-12-22T01:58:21.568906Z}
     {id upstream-bugs.t3.rs2-3, priority 0, derived_at 2026-08-21T21:18:14.374864Z}
     {id upstream-bugs.t3.rs3-centre, priority 0, derived_at 2026-08-24T19:58:10.172058Z}
     {id upstream-bugs.t3.slh-set-centre, priority 0, derived_at 2026-10-06T21:03:19.004443Z}
@@ -848,967 +858,998 @@ assertions (
 
 impl_evidence (
     {id compile-surface.cli-logic, covered_rules (
-        embed.tools
-        embed.tools-in-library
+        hfst:def:embed.tools
+        hfst:req:embed.tools-in-library
     ), covered_claims (
-        {impl_name target-impl, rule embed.tools}
-        {impl_name target-impl, rule embed.tools-in-library}
+        {impl_name target-impl, rule hfst:def:embed.tools}
+        {impl_name target-impl, rule hfst:req:embed.tools-in-library}
     ), rule_versions_seen (
-        {id embed.tools, version 0}
-        {id embed.tools-in-library, version 0}
+        {id hfst:def:embed.tools, version 0}
+        {id hfst:req:embed.tools-in-library, version 0}
     )}
     {id compile-surface.embed-compile, covered_rules (
-        embed.compile
-        embed.compile-diagnostics
+        hfst:req:embed.compile
+        hfst:req:embed.compile-diagnostics
     ), covered_claims (
-        {impl_name target-impl, rule embed.compile}
-        {impl_name target-impl, rule embed.compile-diagnostics}
+        {impl_name target-impl, rule hfst:req:embed.compile}
+        {impl_name target-impl, rule hfst:req:embed.compile-diagnostics}
     ), rule_versions_seen (
-        {id embed.compile, version 0}
-        {id embed.compile-diagnostics, version 0}
+        {id hfst:req:embed.compile, version 0}
+        {id hfst:req:embed.compile-diagnostics, version 0}
     )}
     {id compile-surface.embed-transducer, covered_rules (
-        embed.operations
-        embed.transducer
+        hfst:req:embed.operations
+        hfst:req:embed.transducer
     ), covered_claims (
-        {impl_name target-impl, rule embed.operations}
-        {impl_name target-impl, rule embed.transducer}
+        {impl_name target-impl, rule hfst:req:embed.operations}
+        {impl_name target-impl, rule hfst:req:embed.transducer}
     ), rule_versions_seen (
-        {id embed.operations, version 0}
-        {id embed.transducer, version 0}
+        {id hfst:req:embed.operations, version 0}
+        {id hfst:req:embed.transducer, version 0}
     )}
     {id compile-surface.embed-writers, covered_rules (
-        embed.writers
+        hfst:req:embed.writers
     ), covered_claims (
-        {impl_name target-impl, rule embed.writers}
+        {impl_name target-impl, rule hfst:req:embed.writers}
     ), rule_versions_seen (
-        {id embed.writers, version 0}
+        {id hfst:req:embed.writers, version 0}
     )}
     {id compile-surface.no-panic, covered_rules (
-        embed.no-panic
+        hfst:req:embed.no-panic
     ), covered_claims (
-        {impl_name target-impl, rule embed.no-panic}
+        {impl_name target-impl, rule hfst:req:embed.no-panic}
     ), rule_versions_seen (
-        {id embed.no-panic, version 0}
+        {id hfst:req:embed.no-panic, version 0}
     )}
     {id compile-surface.python-compile, covered_rules (
-        python.compile
-        python.compile-errors
+        hfst:req:python.compile
+        hfst:req:python.compile-errors
     ), covered_claims (
-        {impl_name target-impl, rule python.compile}
-        {impl_name target-impl, rule python.compile-errors}
+        {impl_name target-impl, rule hfst:req:python.compile}
+        {impl_name target-impl, rule hfst:req:python.compile-errors}
     ), rule_versions_seen (
-        {id python.compile, version 0}
-        {id python.compile-errors, version 0}
+        {id hfst:req:python.compile, version 0}
+        {id hfst:req:python.compile-errors, version 0}
     )}
     {id compile-surface.python-parity, covered_rules (
-        python.compile-parity
+        hfst:req:python.compile-parity
     ), covered_claims (
-        {impl_name target-impl, rule python.compile-parity}
+        {impl_name target-impl, rule hfst:req:python.compile-parity}
     ), rule_versions_seen (
-        {id python.compile-parity, version 0}
+        {id hfst:req:python.compile-parity, version 0}
     )}
     {id compile-surface.python-transducer, covered_rules (
-        python.load
-        python.operations
-        python.threads
-        python.transducer
+        hfst:req:python.load
+        hfst:req:python.operations
+        hfst:req:python.threads
+        hfst:req:python.transducer
     ), covered_claims (
-        {impl_name target-impl, rule python.load}
-        {impl_name target-impl, rule python.operations}
-        {impl_name target-impl, rule python.threads}
-        {impl_name target-impl, rule python.transducer}
+        {impl_name target-impl, rule hfst:req:python.load}
+        {impl_name target-impl, rule hfst:req:python.operations}
+        {impl_name target-impl, rule hfst:req:python.threads}
+        {impl_name target-impl, rule hfst:req:python.transducer}
     ), rule_versions_seen (
-        {id python.load, version 1}
-        {id python.operations, version 0}
-        {id python.threads, version 1}
-        {id python.transducer, version 0}
+        {id hfst:req:python.load, version 1}
+        {id hfst:req:python.operations, version 0}
+        {id hfst:req:python.threads, version 1}
+        {id hfst:req:python.transducer, version 0}
     )}
     {id compile-surface.python-writers, covered_rules (
-        python.writers
+        hfst:req:python.writers
     ), covered_claims (
-        {impl_name target-impl, rule python.writers}
+        {impl_name target-impl, rule hfst:req:python.writers}
     ), rule_versions_seen (
-        {id python.writers, version 0}
+        {id hfst:req:python.writers, version 0}
     )}
     {id compile-surface.wasm-compile, covered_rules (
-        javascript.compile-errors
-        javascript.compile-files
-        javascript.compile-module
-        javascript.packages
+        hfst:req:javascript.compile-errors
+        hfst:req:javascript.compile-files
+        hfst:req:javascript.compile-module
+        hfst:def:javascript.packages
     ), covered_claims (
-        {impl_name js-impl, rule javascript.compile-errors}
-        {impl_name js-impl, rule javascript.compile-files}
-        {impl_name js-impl, rule javascript.compile-module}
-        {impl_name js-impl, rule javascript.packages}
-        {impl_name target-impl, rule javascript.compile-errors}
-        {impl_name target-impl, rule javascript.compile-files}
-        {impl_name target-impl, rule javascript.compile-module}
+        {impl_name js-impl, rule hfst:req:javascript.compile-errors}
+        {impl_name js-impl, rule hfst:req:javascript.compile-files}
+        {impl_name js-impl, rule hfst:req:javascript.compile-module}
+        {impl_name js-impl, rule hfst:def:javascript.packages}
+        {impl_name target-impl, rule hfst:req:javascript.compile-errors}
+        {impl_name target-impl, rule hfst:req:javascript.compile-files}
+        {impl_name target-impl, rule hfst:req:javascript.compile-module}
     ), rule_versions_seen (
-        {id javascript.compile-errors, version 0}
-        {id javascript.compile-files, version 0}
-        {id javascript.compile-module, version 0}
-        {id javascript.packages, version 3}
+        {id hfst:req:javascript.compile-errors, version 0}
+        {id hfst:req:javascript.compile-files, version 0}
+        {id hfst:req:javascript.compile-module, version 0}
+        {id hfst:def:javascript.packages, version 3}
     )}
     {id compile-surface.wasm-parity, covered_rules (
-        javascript.compile-parity
+        hfst:req:javascript.compile-parity
     ), covered_claims (
-        {impl_name js-impl, rule javascript.compile-parity}
-        {impl_name target-impl, rule javascript.compile-parity}
+        {impl_name js-impl, rule hfst:req:javascript.compile-parity}
+        {impl_name target-impl, rule hfst:req:javascript.compile-parity}
     ), rule_versions_seen (
-        {id javascript.compile-parity, version 0}
+        {id hfst:req:javascript.compile-parity, version 0}
     )}
     {id compile-surface.xfst-files, covered_rules (
-        embed.compile-files
+        hfst:req:embed.compile-files
     ), covered_claims (
-        {impl_name target-impl, rule embed.compile-files}
+        {impl_name target-impl, rule hfst:req:embed.compile-files}
     ), rule_versions_seen (
-        {id embed.compile-files, version 0}
+        {id hfst:req:embed.compile-files, version 0}
     )}
     {id dead-not-implemented-surface, covered_rules (
-        xfst-cmd.no-dead-surface
+        hfst:req:xfst-cmd.no-dead-surface
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.no-dead-surface}
+        {impl_name target-impl, rule hfst:req:xfst-cmd.no-dead-surface}
     ), rule_versions_seen (
-        {id xfst-cmd.no-dead-surface, version 0}
+        {id hfst:req:xfst-cmd.no-dead-surface, version 0}
     )}
     {id determinize-scaled-floors, covered_rules (
-        determinize-envelope.input-scaled-floors
+        hfst:req:determinize-envelope.input-scaled-floors
     ), covered_claims (
-        {impl_name target-impl, rule determinize-envelope.input-scaled-floors}
+        {impl_name target-impl, rule hfst:req:determinize-envelope.input-scaled-floors}
     ), rule_versions_seen (
-        {id determinize-envelope.input-scaled-floors, version 0}
+        {id hfst:req:determinize-envelope.input-scaled-floors, version 0}
     )}
     {id determinize-transition-budget, covered_rules (
-        determinize-envelope.bounded-strategies
-        determinize-envelope.relation-preserved
-        determinize-envelope.transition-axis
+        hfst:req:determinize-envelope.bounded-strategies
+        hfst:req:determinize-envelope.relation-preserved
+        hfst:req:determinize-envelope.transition-axis
     ), covered_claims (
-        {impl_name target-impl, rule determinize-envelope.bounded-strategies}
-        {impl_name target-impl, rule determinize-envelope.relation-preserved}
-        {impl_name target-impl, rule determinize-envelope.transition-axis}
+        {impl_name target-impl, rule hfst:req:determinize-envelope.bounded-strategies}
+        {impl_name target-impl, rule hfst:req:determinize-envelope.relation-preserved}
+        {impl_name target-impl, rule hfst:req:determinize-envelope.transition-axis}
     ), rule_versions_seen (
-        {id determinize-envelope.bounded-strategies, version 0}
-        {id determinize-envelope.relation-preserved, version 0}
-        {id determinize-envelope.transition-axis, version 0}
+        {id hfst:req:determinize-envelope.bounded-strategies, version 0}
+        {id hfst:req:determinize-envelope.relation-preserved, version 0}
+        {id hfst:req:determinize-envelope.transition-axis, version 0}
     )}
     {id dhfst, covered_rules (
-        dhfst.bhfst-member
-        dhfst.encoding
-        dhfst.fst2fst
-        dhfst.header
-        dhfst.layout
-        dhfst.meta
-        dhfst.reader
-        dhfst.regular-symbol
-        dhfst.self-check
-        dhfst.source-model
-        dhfst.write
+        hfst:sem:dhfst.bhfst-member
+        hfst:sem:dhfst.encoding
+        hfst:sem:dhfst.fst2fst
+        hfst:sem:dhfst.header
+        hfst:sem:dhfst.layout
+        hfst:sem:dhfst.meta
+        hfst:sem:dhfst.reader
+        hfst:def:dhfst.regular-symbol
+        hfst:sem:dhfst.self-check
+        hfst:sem:dhfst.source-model
+        hfst:sem:dhfst.write
     ), covered_claims (
-        {impl_name target-impl, rule dhfst.bhfst-member}
-        {impl_name target-impl, rule dhfst.encoding}
-        {impl_name target-impl, rule dhfst.fst2fst}
-        {impl_name target-impl, rule dhfst.header}
-        {impl_name target-impl, rule dhfst.layout}
-        {impl_name target-impl, rule dhfst.meta}
-        {impl_name target-impl, rule dhfst.reader}
-        {impl_name target-impl, rule dhfst.regular-symbol}
-        {impl_name target-impl, rule dhfst.self-check}
-        {impl_name target-impl, rule dhfst.source-model}
-        {impl_name target-impl, rule dhfst.write}
+        {impl_name target-impl, rule hfst:sem:dhfst.bhfst-member}
+        {impl_name target-impl, rule hfst:sem:dhfst.encoding}
+        {impl_name target-impl, rule hfst:sem:dhfst.fst2fst}
+        {impl_name target-impl, rule hfst:sem:dhfst.header}
+        {impl_name target-impl, rule hfst:sem:dhfst.layout}
+        {impl_name target-impl, rule hfst:sem:dhfst.meta}
+        {impl_name target-impl, rule hfst:sem:dhfst.reader}
+        {impl_name target-impl, rule hfst:def:dhfst.regular-symbol}
+        {impl_name target-impl, rule hfst:sem:dhfst.self-check}
+        {impl_name target-impl, rule hfst:sem:dhfst.source-model}
+        {impl_name target-impl, rule hfst:sem:dhfst.write}
     ), rule_versions_seen (
-        {id dhfst.bhfst-member, version 2}
-        {id dhfst.encoding, version 0}
-        {id dhfst.fst2fst, version 2}
-        {id dhfst.header, version 2}
-        {id dhfst.layout, version 0}
-        {id dhfst.meta, version 1}
-        {id dhfst.reader, version 0}
-        {id dhfst.regular-symbol, version 0}
-        {id dhfst.self-check, version 0}
-        {id dhfst.source-model, version 0}
-        {id dhfst.write, version 1}
+        {id hfst:sem:dhfst.bhfst-member, version 2}
+        {id hfst:sem:dhfst.encoding, version 0}
+        {id hfst:sem:dhfst.fst2fst, version 2}
+        {id hfst:sem:dhfst.header, version 2}
+        {id hfst:sem:dhfst.layout, version 0}
+        {id hfst:sem:dhfst.meta, version 1}
+        {id hfst:sem:dhfst.reader, version 0}
+        {id hfst:def:dhfst.regular-symbol, version 0}
+        {id hfst:sem:dhfst.self-check, version 0}
+        {id hfst:sem:dhfst.source-model, version 0}
+        {id hfst:sem:dhfst.write, version 1}
     )}
     {id dhfst-acceptor, covered_rules (
-        dhfst.acceptor-distance
-        dhfst.acceptor-layout
-        dhfst.acceptor-meta
-        dhfst.acceptor-placement
-        dhfst.acceptor-reader
-        dhfst.acceptor-self-check
-        dhfst.acceptor-source
-        dhfst.acceptor-write
+        hfst:sem:dhfst.acceptor-distance
+        hfst:sem:dhfst.acceptor-layout
+        hfst:sem:dhfst.acceptor-meta
+        hfst:sem:dhfst.acceptor-placement
+        hfst:sem:dhfst.acceptor-reader
+        hfst:sem:dhfst.acceptor-self-check
+        hfst:sem:dhfst.acceptor-source
+        hfst:sem:dhfst.acceptor-write
     ), covered_claims (
-        {impl_name target-impl, rule dhfst.acceptor-distance}
-        {impl_name target-impl, rule dhfst.acceptor-layout}
-        {impl_name target-impl, rule dhfst.acceptor-meta}
-        {impl_name target-impl, rule dhfst.acceptor-placement}
-        {impl_name target-impl, rule dhfst.acceptor-reader}
-        {impl_name target-impl, rule dhfst.acceptor-self-check}
-        {impl_name target-impl, rule dhfst.acceptor-source}
-        {impl_name target-impl, rule dhfst.acceptor-write}
+        {impl_name target-impl, rule hfst:sem:dhfst.acceptor-distance}
+        {impl_name target-impl, rule hfst:sem:dhfst.acceptor-layout}
+        {impl_name target-impl, rule hfst:sem:dhfst.acceptor-meta}
+        {impl_name target-impl, rule hfst:sem:dhfst.acceptor-placement}
+        {impl_name target-impl, rule hfst:sem:dhfst.acceptor-reader}
+        {impl_name target-impl, rule hfst:sem:dhfst.acceptor-self-check}
+        {impl_name target-impl, rule hfst:sem:dhfst.acceptor-source}
+        {impl_name target-impl, rule hfst:sem:dhfst.acceptor-write}
     ), rule_versions_seen (
-        {id dhfst.acceptor-distance, version 0}
-        {id dhfst.acceptor-layout, version 0}
-        {id dhfst.acceptor-meta, version 0}
-        {id dhfst.acceptor-placement, version 0}
-        {id dhfst.acceptor-reader, version 0}
-        {id dhfst.acceptor-self-check, version 0}
-        {id dhfst.acceptor-source, version 0}
-        {id dhfst.acceptor-write, version 0}
+        {id hfst:sem:dhfst.acceptor-distance, version 0}
+        {id hfst:sem:dhfst.acceptor-layout, version 0}
+        {id hfst:sem:dhfst.acceptor-meta, version 0}
+        {id hfst:sem:dhfst.acceptor-placement, version 0}
+        {id hfst:sem:dhfst.acceptor-reader, version 0}
+        {id hfst:sem:dhfst.acceptor-self-check, version 0}
+        {id hfst:sem:dhfst.acceptor-source, version 0}
+        {id hfst:sem:dhfst.acceptor-write, version 0}
     )}
     {id eliminate-flags-acyclic-hang, covered_rules (
-        flag-elimination.reachable-product
-        flag-elimination.relation
+        hfst:req:flag-elimination.reachable-product
+        hfst:req:flag-elimination.relation
     ), covered_claims (
-        {impl_name target-impl, rule flag-elimination.reachable-product}
-        {impl_name target-impl, rule flag-elimination.relation}
+        {impl_name target-impl, rule hfst:req:flag-elimination.reachable-product}
+        {impl_name target-impl, rule hfst:req:flag-elimination.relation}
     ), rule_versions_seen (
-        {id flag-elimination.reachable-product, version 0}
-        {id flag-elimination.relation, version 0}
+        {id hfst:req:flag-elimination.reachable-product, version 0}
+        {id hfst:req:flag-elimination.relation, version 0}
     )}
     {id flag-encode-table-parity, covered_rules (
-        flag-encode-symbol-tables.table-parity
+        hfst:req:flag-encode-symbol-tables.table-parity
     ), covered_claims (
-        {impl_name target-impl, rule flag-encode-symbol-tables.table-parity}
+        {impl_name target-impl, rule hfst:req:flag-encode-symbol-tables.table-parity}
     ), rule_versions_seen (
-        {id flag-encode-symbol-tables.table-parity, version 0}
+        {id hfst:req:flag-encode-symbol-tables.table-parity, version 0}
     )}
     {id foma-compose-resource-integration, covered_rules (
-        foma-transducer.hfst.implementations.foma-transducer.resource-controlled-compose
+        hfst:req:foma-transducer.hfst.implementations.foma-transducer.resource-controlled-compose
     ), covered_claims (
-        {impl_name target-impl, rule foma-transducer.hfst.implementations.foma-transducer.resource-controlled-compose}
+        {impl_name target-impl, rule hfst:req:foma-transducer.hfst.implementations.foma-transducer.resource-controlled-compose}
     ), rule_versions_seen (
-        {id foma-transducer.hfst.implementations.foma-transducer.resource-controlled-compose, version 0}
+        {id hfst:req:foma-transducer.hfst.implementations.foma-transducer.resource-controlled-compose, version 0}
     )}
     {id general-lookup-cycle-trap, covered_rules (
-        general-lookup-termination.enumeration-divergence
-        general-lookup-termination.no-cycle-count-termination
-        general-lookup-termination.non-progressing-cycle
-        general-lookup-termination.progress-resets-the-trap
+        hfst:sem:general-lookup-termination.enumeration-divergence
+        hfst:req:general-lookup-termination.no-cycle-count-termination
+        hfst:req:general-lookup-termination.non-progressing-cycle
+        hfst:req:general-lookup-termination.progress-resets-the-trap
     ), covered_claims (
-        {impl_name target-impl, rule general-lookup-termination.enumeration-divergence}
-        {impl_name target-impl, rule general-lookup-termination.no-cycle-count-termination}
-        {impl_name target-impl, rule general-lookup-termination.non-progressing-cycle}
-        {impl_name target-impl, rule general-lookup-termination.progress-resets-the-trap}
+        {impl_name target-impl, rule hfst:sem:general-lookup-termination.enumeration-divergence}
+        {impl_name target-impl, rule hfst:req:general-lookup-termination.no-cycle-count-termination}
+        {impl_name target-impl, rule hfst:req:general-lookup-termination.non-progressing-cycle}
+        {impl_name target-impl, rule hfst:req:general-lookup-termination.progress-resets-the-trap}
     ), rule_versions_seen (
-        {id general-lookup-termination.enumeration-divergence, version 0}
-        {id general-lookup-termination.no-cycle-count-termination, version 0}
-        {id general-lookup-termination.non-progressing-cycle, version 0}
-        {id general-lookup-termination.progress-resets-the-trap, version 0}
+        {id hfst:sem:general-lookup-termination.enumeration-divergence, version 0}
+        {id hfst:req:general-lookup-termination.no-cycle-count-termination, version 0}
+        {id hfst:req:general-lookup-termination.non-progressing-cycle, version 0}
+        {id hfst:req:general-lookup-termination.progress-resets-the-trap, version 0}
     )}
     {id lookup-state-split, covered_rules (
-        lookup-run-state.caller-owned-scratch
-        lookup-run-state.immutable-core
-        lookup-run-state.out-of-alphabet-overlay
+        hfst:req:lookup-run-state.caller-owned-scratch
+        hfst:req:lookup-run-state.immutable-core
+        hfst:req:lookup-run-state.out-of-alphabet-overlay
     ), covered_claims (
-        {impl_name target-impl, rule lookup-run-state.caller-owned-scratch}
-        {impl_name target-impl, rule lookup-run-state.immutable-core}
-        {impl_name target-impl, rule lookup-run-state.out-of-alphabet-overlay}
+        {impl_name target-impl, rule hfst:req:lookup-run-state.caller-owned-scratch}
+        {impl_name target-impl, rule hfst:req:lookup-run-state.immutable-core}
+        {impl_name target-impl, rule hfst:req:lookup-run-state.out-of-alphabet-overlay}
     ), rule_versions_seen (
-        {id lookup-run-state.caller-owned-scratch, version 0}
-        {id lookup-run-state.immutable-core, version 0}
-        {id lookup-run-state.out-of-alphabet-overlay, version 0}
+        {id hfst:req:lookup-run-state.caller-owned-scratch, version 0}
+        {id hfst:req:lookup-run-state.immutable-core, version 0}
+        {id hfst:req:lookup-run-state.out-of-alphabet-overlay, version 0}
     )}
     {id ol-lookup-unknown-identity, covered_rules (
-        ol-lookup-enumeration.meta-arc-output
-        ol-lookup-enumeration.meta-arc-restriction
-        ol-lookup-enumeration.no-internal-work-cap
-        ol-lookup-enumeration.out-of-alphabet-input
-        ol-lookup-enumeration.representation-independence
+        hfst:req:ol-lookup-enumeration.meta-arc-output
+        hfst:sem:ol-lookup-enumeration.meta-arc-restriction
+        hfst:req:ol-lookup-enumeration.no-internal-work-cap
+        hfst:req:ol-lookup-enumeration.out-of-alphabet-input
+        hfst:req:ol-lookup-enumeration.representation-independence
     ), covered_claims (
-        {impl_name target-impl, rule ol-lookup-enumeration.meta-arc-output}
-        {impl_name target-impl, rule ol-lookup-enumeration.meta-arc-restriction}
-        {impl_name target-impl, rule ol-lookup-enumeration.no-internal-work-cap}
-        {impl_name target-impl, rule ol-lookup-enumeration.out-of-alphabet-input}
-        {impl_name target-impl, rule ol-lookup-enumeration.representation-independence}
+        {impl_name target-impl, rule hfst:req:ol-lookup-enumeration.meta-arc-output}
+        {impl_name target-impl, rule hfst:sem:ol-lookup-enumeration.meta-arc-restriction}
+        {impl_name target-impl, rule hfst:req:ol-lookup-enumeration.no-internal-work-cap}
+        {impl_name target-impl, rule hfst:req:ol-lookup-enumeration.out-of-alphabet-input}
+        {impl_name target-impl, rule hfst:req:ol-lookup-enumeration.representation-independence}
     ), rule_versions_seen (
-        {id ol-lookup-enumeration.meta-arc-output, version 0}
-        {id ol-lookup-enumeration.meta-arc-restriction, version 0}
-        {id ol-lookup-enumeration.no-internal-work-cap, version 0}
-        {id ol-lookup-enumeration.out-of-alphabet-input, version 0}
-        {id ol-lookup-enumeration.representation-independence, version 0}
+        {id hfst:req:ol-lookup-enumeration.meta-arc-output, version 0}
+        {id hfst:sem:ol-lookup-enumeration.meta-arc-restriction, version 0}
+        {id hfst:req:ol-lookup-enumeration.no-internal-work-cap, version 0}
+        {id hfst:req:ol-lookup-enumeration.out-of-alphabet-input, version 0}
+        {id hfst:req:ol-lookup-enumeration.representation-independence, version 0}
     )}
     {id path-extraction-time, covered_rules (
-        hfst-extract-strings.hfst.extract-strings-cb.operator-fn
-        hfst-fst2strings.callback.operator-fn
-        hfst-ol-transducer.hfst.implementations.extract-paths-fn
-        hfst-ol-transducer.hfst.implementations.hfst-ol-transducer.extract-paths-fn
-        tropical-weight-transducer.hfst.implementations.extract-paths-fn
-        tropical-weight-transducer.hfst.implementations.tropical-weight-transducer.extract-paths-fn
+        hfst:sem:hfst-extract-strings.hfst.extract-strings-cb.operator-fn
+        hfst:sem:hfst-fst2strings.callback.operator-fn
+        hfst:sem:hfst-ol-transducer.hfst.implementations.extract-paths-fn
+        hfst:sem:hfst-ol-transducer.hfst.implementations.hfst-ol-transducer.extract-paths-fn
+        hfst:sem:tropical-weight-transducer.hfst.implementations.extract-paths-fn
+        hfst:sem:tropical-weight-transducer.hfst.implementations.tropical-weight-transducer.extract-paths-fn
     ), covered_claims (
-        {impl_name target-impl, rule hfst-extract-strings.hfst.extract-strings-cb.operator-fn}
-        {impl_name target-impl, rule hfst-fst2strings.callback.operator-fn}
-        {impl_name target-impl, rule hfst-ol-transducer.hfst.implementations.extract-paths-fn}
-        {impl_name target-impl, rule hfst-ol-transducer.hfst.implementations.hfst-ol-transducer.extract-paths-fn}
-        {impl_name target-impl, rule tropical-weight-transducer.hfst.implementations.extract-paths-fn}
-        {impl_name target-impl, rule tropical-weight-transducer.hfst.implementations.tropical-weight-transducer.extract-paths-fn}
+        {impl_name target-impl, rule hfst:sem:hfst-extract-strings.hfst.extract-strings-cb.operator-fn}
+        {impl_name target-impl, rule hfst:sem:hfst-fst2strings.callback.operator-fn}
+        {impl_name target-impl, rule hfst:sem:hfst-ol-transducer.hfst.implementations.extract-paths-fn}
+        {impl_name target-impl, rule hfst:sem:hfst-ol-transducer.hfst.implementations.hfst-ol-transducer.extract-paths-fn}
+        {impl_name target-impl, rule hfst:sem:tropical-weight-transducer.hfst.implementations.extract-paths-fn}
+        {impl_name target-impl, rule hfst:sem:tropical-weight-transducer.hfst.implementations.tropical-weight-transducer.extract-paths-fn}
     ), rule_versions_seen (
-        {id hfst-extract-strings.hfst.extract-strings-cb.operator-fn, version 1}
-        {id hfst-fst2strings.callback.operator-fn, version 1}
-        {id hfst-ol-transducer.hfst.implementations.extract-paths-fn, version 2}
-        {id hfst-ol-transducer.hfst.implementations.hfst-ol-transducer.extract-paths-fn, version 2}
-        {id tropical-weight-transducer.hfst.implementations.extract-paths-fn, version 2}
-        {id tropical-weight-transducer.hfst.implementations.tropical-weight-transducer.extract-paths-fn, version 2}
+        {id hfst:sem:hfst-extract-strings.hfst.extract-strings-cb.operator-fn, version 1}
+        {id hfst:sem:hfst-fst2strings.callback.operator-fn, version 1}
+        {id hfst:sem:hfst-ol-transducer.hfst.implementations.extract-paths-fn, version 2}
+        {id hfst:sem:hfst-ol-transducer.hfst.implementations.hfst-ol-transducer.extract-paths-fn, version 2}
+        {id hfst:sem:tropical-weight-transducer.hfst.implementations.extract-paths-fn, version 2}
+        {id hfst:sem:tropical-weight-transducer.hfst.implementations.tropical-weight-transducer.extract-paths-fn, version 2}
     )}
     {id pmatch-quotient-subtract, covered_rules (
-        xfst-cmd.pmatch-quotient-subtract
+        hfst:sem:xfst-cmd.pmatch-quotient-subtract
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.pmatch-quotient-subtract}
+        {impl_name target-impl, rule hfst:sem:xfst-cmd.pmatch-quotient-subtract}
     ), rule_versions_seen (
-        {id xfst-cmd.pmatch-quotient-subtract, version 0}
+        {id hfst:sem:xfst-cmd.pmatch-quotient-subtract, version 0}
     )}
     {id pmatch-shared-core, covered_rules (
-        lookup-run-state.pmatch-shared-core
+        hfst:req:lookup-run-state.pmatch-shared-core
     ), covered_claims (
-        {impl_name target-impl, rule lookup-run-state.pmatch-shared-core}
+        {impl_name target-impl, rule hfst:req:lookup-run-state.pmatch-shared-core}
     ), rule_versions_seen (
-        {id lookup-run-state.pmatch-shared-core, version 0}
+        {id hfst:req:lookup-run-state.pmatch-shared-core, version 0}
     )}
     {id predict.evaluation, covered_rules (
-        prediction-evaluation.external
-        prediction-evaluation.held-out
-        prediction-evaluation.keystrokes
-        prediction-evaluation.report
+        hfst:req:prediction-evaluation.external
+        hfst:req:prediction-evaluation.held-out
+        hfst:def:prediction-evaluation.keystrokes
+        hfst:req:prediction-evaluation.report
     ), covered_claims (
-        {impl_name target-impl, rule prediction-evaluation.external}
-        {impl_name target-impl, rule prediction-evaluation.held-out}
-        {impl_name target-impl, rule prediction-evaluation.keystrokes}
-        {impl_name target-impl, rule prediction-evaluation.report}
+        {impl_name target-impl, rule hfst:req:prediction-evaluation.external}
+        {impl_name target-impl, rule hfst:req:prediction-evaluation.held-out}
+        {impl_name target-impl, rule hfst:def:prediction-evaluation.keystrokes}
+        {impl_name target-impl, rule hfst:req:prediction-evaluation.report}
     ), rule_versions_seen (
-        {id prediction-evaluation.external, version 0}
-        {id prediction-evaluation.held-out, version 0}
-        {id prediction-evaluation.keystrokes, version 0}
-        {id prediction-evaluation.report, version 0}
+        {id hfst:req:prediction-evaluation.external, version 0}
+        {id hfst:req:prediction-evaluation.held-out, version 0}
+        {id hfst:def:prediction-evaluation.keystrokes, version 0}
+        {id hfst:req:prediction-evaluation.report, version 0}
     )}
     {id predict.model, covered_rules (
-        prediction-model.budget
-        prediction-model.faces
-        prediction-model.file
-        prediction-model.format
-        prediction-model.input
-        prediction-model.order
-        prediction-model.rank-only
-        prediction-model.same-grammar
+        hfst:req:prediction-model.budget
+        hfst:req:prediction-model.faces
+        hfst:def:prediction-model.file
+        hfst:syn:prediction-model.format
+        hfst:req:prediction-model.input
+        hfst:sem:prediction-model.order
+        hfst:req:prediction-model.rank-only
+        hfst:req:prediction-model.same-grammar
     ), covered_claims (
-        {impl_name target-impl, rule prediction-model.budget}
-        {impl_name target-impl, rule prediction-model.faces}
-        {impl_name target-impl, rule prediction-model.file}
-        {impl_name target-impl, rule prediction-model.format}
-        {impl_name target-impl, rule prediction-model.input}
-        {impl_name target-impl, rule prediction-model.order}
-        {impl_name target-impl, rule prediction-model.rank-only}
-        {impl_name target-impl, rule prediction-model.same-grammar}
+        {impl_name target-impl, rule hfst:req:prediction-model.budget}
+        {impl_name target-impl, rule hfst:req:prediction-model.faces}
+        {impl_name target-impl, rule hfst:def:prediction-model.file}
+        {impl_name target-impl, rule hfst:syn:prediction-model.format}
+        {impl_name target-impl, rule hfst:req:prediction-model.input}
+        {impl_name target-impl, rule hfst:sem:prediction-model.order}
+        {impl_name target-impl, rule hfst:req:prediction-model.rank-only}
+        {impl_name target-impl, rule hfst:req:prediction-model.same-grammar}
     ), rule_versions_seen (
-        {id prediction-model.budget, version 0}
-        {id prediction-model.faces, version 0}
-        {id prediction-model.file, version 1}
-        {id prediction-model.format, version 0}
-        {id prediction-model.input, version 0}
-        {id prediction-model.order, version 0}
-        {id prediction-model.rank-only, version 0}
-        {id prediction-model.same-grammar, version 0}
+        {id hfst:req:prediction-model.budget, version 0}
+        {id hfst:req:prediction-model.faces, version 0}
+        {id hfst:def:prediction-model.file, version 1}
+        {id hfst:syn:prediction-model.format, version 0}
+        {id hfst:req:prediction-model.input, version 0}
+        {id hfst:sem:prediction-model.order, version 0}
+        {id hfst:req:prediction-model.rank-only, version 0}
+        {id hfst:req:prediction-model.same-grammar, version 0}
     )}
     {id predict.units, covered_rules (
-        prediction-units.boundary
-        prediction-units.classes
-        prediction-units.enclitic
-        prediction-units.ending
-        prediction-units.filter
-        prediction-units.format
-        prediction-units.grammar
-        prediction-units.hidden
-        prediction-units.labels
-        prediction-units.prefix
-        prediction-units.stem
+        hfst:sem:prediction-units.boundary
+        hfst:sem:prediction-units.classes
+        hfst:sem:prediction-units.enclitic
+        hfst:sem:prediction-units.ending
+        hfst:sem:prediction-units.filter
+        hfst:syn:prediction-units.format
+        hfst:def:prediction-units.grammar
+        hfst:sem:prediction-units.hidden
+        hfst:sem:prediction-units.labels
+        hfst:sem:prediction-units.prefix
+        hfst:sem:prediction-units.stem
     ), covered_claims (
-        {impl_name target-impl, rule prediction-units.boundary}
-        {impl_name target-impl, rule prediction-units.classes}
-        {impl_name target-impl, rule prediction-units.enclitic}
-        {impl_name target-impl, rule prediction-units.ending}
-        {impl_name target-impl, rule prediction-units.filter}
-        {impl_name target-impl, rule prediction-units.format}
-        {impl_name target-impl, rule prediction-units.grammar}
-        {impl_name target-impl, rule prediction-units.hidden}
-        {impl_name target-impl, rule prediction-units.labels}
-        {impl_name target-impl, rule prediction-units.prefix}
-        {impl_name target-impl, rule prediction-units.stem}
+        {impl_name target-impl, rule hfst:sem:prediction-units.boundary}
+        {impl_name target-impl, rule hfst:sem:prediction-units.classes}
+        {impl_name target-impl, rule hfst:sem:prediction-units.enclitic}
+        {impl_name target-impl, rule hfst:sem:prediction-units.ending}
+        {impl_name target-impl, rule hfst:sem:prediction-units.filter}
+        {impl_name target-impl, rule hfst:syn:prediction-units.format}
+        {impl_name target-impl, rule hfst:def:prediction-units.grammar}
+        {impl_name target-impl, rule hfst:sem:prediction-units.hidden}
+        {impl_name target-impl, rule hfst:sem:prediction-units.labels}
+        {impl_name target-impl, rule hfst:sem:prediction-units.prefix}
+        {impl_name target-impl, rule hfst:sem:prediction-units.stem}
     ), rule_versions_seen (
-        {id prediction-units.boundary, version 1}
-        {id prediction-units.classes, version 0}
-        {id prediction-units.enclitic, version 0}
-        {id prediction-units.ending, version 0}
-        {id prediction-units.filter, version 0}
-        {id prediction-units.format, version 1}
-        {id prediction-units.grammar, version 1}
-        {id prediction-units.hidden, version 0}
-        {id prediction-units.labels, version 0}
-        {id prediction-units.prefix, version 0}
-        {id prediction-units.stem, version 0}
+        {id hfst:sem:prediction-units.boundary, version 1}
+        {id hfst:sem:prediction-units.classes, version 0}
+        {id hfst:sem:prediction-units.enclitic, version 0}
+        {id hfst:sem:prediction-units.ending, version 0}
+        {id hfst:sem:prediction-units.filter, version 0}
+        {id hfst:syn:prediction-units.format, version 1}
+        {id hfst:def:prediction-units.grammar, version 1}
+        {id hfst:sem:prediction-units.hidden, version 0}
+        {id hfst:sem:prediction-units.labels, version 0}
+        {id hfst:sem:prediction-units.prefix, version 0}
+        {id hfst:sem:prediction-units.stem, version 0}
     )}
     {id predict.walk, covered_rules (
-        prediction.bounded
-        prediction.complete
-        prediction.entry
-        prediction.flags
-        prediction.generator-decides
-        prediction.preview
-        prediction.realise
-        prediction.script-edges
-        prediction.session
-        prediction.state
-        prediction.unit
-        prediction.views
+        hfst:req:prediction.bounded
+        hfst:sem:prediction.complete
+        hfst:sem:prediction.entry
+        hfst:req:prediction.flags
+        hfst:req:prediction.generator-decides
+        hfst:sem:prediction.preview
+        hfst:req:prediction.realise
+        hfst:req:prediction.script-edges
+        hfst:sem:prediction.session
+        hfst:def:prediction.state
+        hfst:def:prediction.unit
+        hfst:req:prediction.views
     ), covered_claims (
-        {impl_name target-impl, rule prediction.bounded}
-        {impl_name target-impl, rule prediction.complete}
-        {impl_name target-impl, rule prediction.entry}
-        {impl_name target-impl, rule prediction.flags}
-        {impl_name target-impl, rule prediction.generator-decides}
-        {impl_name target-impl, rule prediction.preview}
-        {impl_name target-impl, rule prediction.realise}
-        {impl_name target-impl, rule prediction.script-edges}
-        {impl_name target-impl, rule prediction.session}
-        {impl_name target-impl, rule prediction.state}
-        {impl_name target-impl, rule prediction.unit}
-        {impl_name target-impl, rule prediction.views}
+        {impl_name target-impl, rule hfst:req:prediction.bounded}
+        {impl_name target-impl, rule hfst:sem:prediction.complete}
+        {impl_name target-impl, rule hfst:sem:prediction.entry}
+        {impl_name target-impl, rule hfst:req:prediction.flags}
+        {impl_name target-impl, rule hfst:req:prediction.generator-decides}
+        {impl_name target-impl, rule hfst:sem:prediction.preview}
+        {impl_name target-impl, rule hfst:req:prediction.realise}
+        {impl_name target-impl, rule hfst:req:prediction.script-edges}
+        {impl_name target-impl, rule hfst:sem:prediction.session}
+        {impl_name target-impl, rule hfst:def:prediction.state}
+        {impl_name target-impl, rule hfst:def:prediction.unit}
+        {impl_name target-impl, rule hfst:req:prediction.views}
     ), rule_versions_seen (
-        {id prediction.bounded, version 0}
-        {id prediction.complete, version 0}
-        {id prediction.entry, version 0}
-        {id prediction.flags, version 0}
-        {id prediction.generator-decides, version 0}
-        {id prediction.preview, version 0}
-        {id prediction.realise, version 0}
-        {id prediction.script-edges, version 0}
-        {id prediction.session, version 0}
-        {id prediction.state, version 0}
-        {id prediction.unit, version 0}
-        {id prediction.views, version 0}
+        {id hfst:req:prediction.bounded, version 0}
+        {id hfst:sem:prediction.complete, version 0}
+        {id hfst:sem:prediction.entry, version 0}
+        {id hfst:req:prediction.flags, version 0}
+        {id hfst:req:prediction.generator-decides, version 0}
+        {id hfst:sem:prediction.preview, version 0}
+        {id hfst:req:prediction.realise, version 0}
+        {id hfst:req:prediction.script-edges, version 0}
+        {id hfst:sem:prediction.session, version 0}
+        {id hfst:def:prediction.state, version 0}
+        {id hfst:def:prediction.unit, version 0}
+        {id hfst:req:prediction.views, version 0}
     )}
     {id predict.whole-words, covered_rules (
-        prediction-model.word-score
-        prediction.whole-words
+        hfst:sem:prediction-model.word-score
+        hfst:sem:prediction.whole-words
     ), covered_claims (
-        {impl_name target-impl, rule prediction-model.word-score}
-        {impl_name target-impl, rule prediction.whole-words}
+        {impl_name target-impl, rule hfst:sem:prediction-model.word-score}
+        {impl_name target-impl, rule hfst:sem:prediction.whole-words}
     ), rule_versions_seen (
-        {id prediction-model.word-score, version 0}
-        {id prediction.whole-words, version 0}
+        {id hfst:sem:prediction-model.word-score, version 0}
+        {id hfst:sem:prediction.whole-words, version 0}
     )}
     {id predict.word-forms, covered_rules (
-        prediction-model.form-score
-        prediction-model.word-forms
-        prediction.seen-forms
+        hfst:sem:prediction-model.form-score
+        hfst:req:prediction-model.word-forms
+        hfst:sem:prediction.seen-forms
     ), covered_claims (
-        {impl_name target-impl, rule prediction-model.form-score}
-        {impl_name target-impl, rule prediction-model.word-forms}
-        {impl_name target-impl, rule prediction.seen-forms}
+        {impl_name target-impl, rule hfst:sem:prediction-model.form-score}
+        {impl_name target-impl, rule hfst:req:prediction-model.word-forms}
+        {impl_name target-impl, rule hfst:sem:prediction.seen-forms}
     ), rule_versions_seen (
-        {id prediction-model.form-score, version 0}
-        {id prediction-model.word-forms, version 0}
-        {id prediction.seen-forms, version 0}
+        {id hfst:sem:prediction-model.form-score, version 0}
+        {id hfst:req:prediction-model.word-forms, version 0}
+        {id hfst:sem:prediction.seen-forms, version 0}
     )}
     {id python.bindings, covered_rules (
-        python.dhfst
-        python.errors
-        python.logging
-        python.lookup
-        python.tokenise
+        hfst:req:python.dhfst
+        hfst:req:python.errors
+        hfst:req:python.logging
+        hfst:req:python.lookup
+        hfst:req:python.tokenise
     ), covered_claims (
-        {impl_name target-impl, rule python.dhfst}
-        {impl_name target-impl, rule python.errors}
-        {impl_name target-impl, rule python.logging}
-        {impl_name target-impl, rule python.lookup}
-        {impl_name target-impl, rule python.tokenise}
+        {impl_name target-impl, rule hfst:req:python.dhfst}
+        {impl_name target-impl, rule hfst:req:python.errors}
+        {impl_name target-impl, rule hfst:req:python.logging}
+        {impl_name target-impl, rule hfst:req:python.lookup}
+        {impl_name target-impl, rule hfst:req:python.tokenise}
     )}
     {id python.package, covered_rules (
-        python.module
-        python.tokenise
-        python.typed
+        hfst:req:python.module
+        hfst:req:python.tokenise
+        hfst:req:python.typed
     ), covered_claims (
-        {impl_name py-impl, rule python.module}
-        {impl_name py-impl, rule python.tokenise}
-        {impl_name py-impl, rule python.typed}
+        {impl_name py-impl, rule hfst:req:python.module}
+        {impl_name py-impl, rule hfst:req:python.tokenise}
+        {impl_name py-impl, rule hfst:req:python.typed}
     )}
     {id python.parity, covered_rules (
-        python.parity
+        hfst:req:python.parity
     ), covered_claims (
-        {impl_name target-impl, rule python.parity}
+        {impl_name target-impl, rule hfst:req:python.parity}
     )}
     {id python.versions, covered_rules (
-        javascript.version
+        hfst:req:javascript.version
     ), covered_claims (
-        {impl_name js-impl, rule javascript.version}
-        {impl_name target-impl, rule javascript.version}
+        {impl_name js-impl, rule hfst:req:javascript.version}
+        {impl_name target-impl, rule hfst:req:javascript.version}
     )}
     {id replace-context-any-symbol, covered_rules (
-        xfst-cmd.replace-context-symbol
+        hfst:sem:xfst-cmd.replace-context-symbol
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.replace-context-symbol}
+        {impl_name target-impl, rule hfst:sem:xfst-cmd.replace-context-symbol}
     ), rule_versions_seen (
-        {id xfst-cmd.replace-context-symbol, version 0}
+        {id hfst:sem:xfst-cmd.replace-context-symbol, version 0}
     )}
     {id swift-package.build, covered_rules (
-        swift.build
-        swift.linking
-        swift.platforms
-        swift.registry
+        hfst:req:swift.build
+        hfst:req:swift.linking
+        hfst:req:swift.platforms
+        hfst:req:swift.registry
     ), covered_claims (
-        {impl_name swift-impl, rule swift.build}
-        {impl_name swift-impl, rule swift.linking}
-        {impl_name swift-impl, rule swift.platforms}
-        {impl_name swift-impl, rule swift.registry}
+        {impl_name swift-impl, rule hfst:req:swift.build}
+        {impl_name swift-impl, rule hfst:req:swift.linking}
+        {impl_name swift-impl, rule hfst:req:swift.platforms}
+        {impl_name swift-impl, rule hfst:req:swift.registry}
     ), rule_versions_seen (
-        {id swift.build, version 0}
-        {id swift.linking, version 1}
-        {id swift.platforms, version 0}
-        {id swift.registry, version 1}
+        {id hfst:req:swift.build, version 0}
+        {id hfst:req:swift.linking, version 1}
+        {id hfst:req:swift.platforms, version 0}
+        {id hfst:req:swift.registry, version 1}
     )}
     {id swift-package.compile, covered_rules (
-        swift.compile
-        swift.compile-errors
-        swift.compile-files
-        swift.compile-product
-        swift.compile-stack
-        swift.operations
-        swift.threads
-        swift.transducer
-        swift.writers
+        hfst:req:swift.compile
+        hfst:req:swift.compile-errors
+        hfst:req:swift.compile-files
+        hfst:req:swift.compile-product
+        hfst:req:swift.compile-stack
+        hfst:req:swift.operations
+        hfst:req:swift.threads
+        hfst:req:swift.transducer
+        hfst:req:swift.writers
     ), covered_claims (
-        {impl_name swift-impl, rule swift.compile}
-        {impl_name swift-impl, rule swift.compile-errors}
-        {impl_name swift-impl, rule swift.compile-files}
-        {impl_name swift-impl, rule swift.compile-product}
-        {impl_name swift-impl, rule swift.operations}
-        {impl_name swift-impl, rule swift.transducer}
-        {impl_name swift-impl, rule swift.writers}
-        {impl_name target-impl, rule swift.compile}
-        {impl_name target-impl, rule swift.compile-errors}
-        {impl_name target-impl, rule swift.compile-files}
-        {impl_name target-impl, rule swift.compile-stack}
-        {impl_name target-impl, rule swift.operations}
-        {impl_name target-impl, rule swift.threads}
-        {impl_name target-impl, rule swift.transducer}
-        {impl_name target-impl, rule swift.writers}
+        {impl_name swift-impl, rule hfst:req:swift.compile}
+        {impl_name swift-impl, rule hfst:req:swift.compile-errors}
+        {impl_name swift-impl, rule hfst:req:swift.compile-files}
+        {impl_name swift-impl, rule hfst:req:swift.compile-product}
+        {impl_name swift-impl, rule hfst:req:swift.operations}
+        {impl_name swift-impl, rule hfst:req:swift.transducer}
+        {impl_name swift-impl, rule hfst:req:swift.writers}
+        {impl_name target-impl, rule hfst:req:swift.compile}
+        {impl_name target-impl, rule hfst:req:swift.compile-errors}
+        {impl_name target-impl, rule hfst:req:swift.compile-files}
+        {impl_name target-impl, rule hfst:req:swift.compile-stack}
+        {impl_name target-impl, rule hfst:req:swift.operations}
+        {impl_name target-impl, rule hfst:req:swift.threads}
+        {impl_name target-impl, rule hfst:req:swift.transducer}
+        {impl_name target-impl, rule hfst:req:swift.writers}
     ), rule_versions_seen (
-        {id swift.compile, version 0}
-        {id swift.compile-errors, version 0}
-        {id swift.compile-files, version 0}
-        {id swift.compile-product, version 1}
-        {id swift.compile-stack, version 0}
-        {id swift.operations, version 0}
-        {id swift.threads, version 0}
-        {id swift.transducer, version 0}
-        {id swift.writers, version 0}
+        {id hfst:req:swift.compile, version 0}
+        {id hfst:req:swift.compile-errors, version 0}
+        {id hfst:req:swift.compile-files, version 0}
+        {id hfst:req:swift.compile-product, version 1}
+        {id hfst:req:swift.compile-stack, version 0}
+        {id hfst:req:swift.operations, version 0}
+        {id hfst:req:swift.threads, version 0}
+        {id hfst:req:swift.transducer, version 0}
+        {id hfst:req:swift.writers, version 0}
     )}
     {id swift-package.parity, covered_rules (
-        swift.compile-parity
-        swift.parity
+        hfst:req:swift.compile-parity
+        hfst:req:swift.parity
     ), covered_claims (
-        {impl_name swift-impl, rule swift.compile-parity}
-        {impl_name swift-impl, rule swift.parity}
+        {impl_name swift-impl, rule hfst:req:swift.compile-parity}
+        {impl_name swift-impl, rule hfst:req:swift.parity}
     ), rule_versions_seen (
-        {id swift.compile-parity, version 0}
-        {id swift.parity, version 0}
+        {id hfst:req:swift.compile-parity, version 0}
+        {id hfst:req:swift.parity, version 0}
     )}
     {id swift-package.runtime, covered_rules (
-        swift.dhfst
-        swift.errors
-        swift.linking
-        swift.load
-        swift.logging
-        swift.lookup
-        swift.names
-        swift.package
-        swift.runtime-product
-        swift.threads
-        swift.tokenise
-        swift.version
+        hfst:req:swift.dhfst
+        hfst:req:swift.errors
+        hfst:req:swift.linking
+        hfst:req:swift.load
+        hfst:req:swift.logging
+        hfst:req:swift.lookup
+        hfst:req:swift.names
+        hfst:def:swift.package
+        hfst:req:swift.runtime-product
+        hfst:req:swift.threads
+        hfst:req:swift.tokenise
+        hfst:req:swift.version
     ), covered_claims (
-        {impl_name swift-impl, rule swift.dhfst}
-        {impl_name swift-impl, rule swift.errors}
-        {impl_name swift-impl, rule swift.load}
-        {impl_name swift-impl, rule swift.logging}
-        {impl_name swift-impl, rule swift.lookup}
-        {impl_name swift-impl, rule swift.names}
-        {impl_name swift-impl, rule swift.package}
-        {impl_name swift-impl, rule swift.runtime-product}
-        {impl_name swift-impl, rule swift.threads}
-        {impl_name swift-impl, rule swift.tokenise}
-        {impl_name swift-impl, rule swift.version}
-        {impl_name target-impl, rule swift.dhfst}
-        {impl_name target-impl, rule swift.errors}
-        {impl_name target-impl, rule swift.linking}
-        {impl_name target-impl, rule swift.load}
-        {impl_name target-impl, rule swift.logging}
-        {impl_name target-impl, rule swift.lookup}
-        {impl_name target-impl, rule swift.tokenise}
-        {impl_name target-impl, rule swift.version}
+        {impl_name swift-impl, rule hfst:req:swift.dhfst}
+        {impl_name swift-impl, rule hfst:req:swift.errors}
+        {impl_name swift-impl, rule hfst:req:swift.load}
+        {impl_name swift-impl, rule hfst:req:swift.logging}
+        {impl_name swift-impl, rule hfst:req:swift.lookup}
+        {impl_name swift-impl, rule hfst:req:swift.names}
+        {impl_name swift-impl, rule hfst:def:swift.package}
+        {impl_name swift-impl, rule hfst:req:swift.runtime-product}
+        {impl_name swift-impl, rule hfst:req:swift.threads}
+        {impl_name swift-impl, rule hfst:req:swift.tokenise}
+        {impl_name swift-impl, rule hfst:req:swift.version}
+        {impl_name target-impl, rule hfst:req:swift.dhfst}
+        {impl_name target-impl, rule hfst:req:swift.errors}
+        {impl_name target-impl, rule hfst:req:swift.linking}
+        {impl_name target-impl, rule hfst:req:swift.load}
+        {impl_name target-impl, rule hfst:req:swift.logging}
+        {impl_name target-impl, rule hfst:req:swift.lookup}
+        {impl_name target-impl, rule hfst:req:swift.tokenise}
+        {impl_name target-impl, rule hfst:req:swift.version}
     ), rule_versions_seen (
-        {id swift.dhfst, version 0}
-        {id swift.errors, version 0}
-        {id swift.linking, version 1}
-        {id swift.load, version 0}
-        {id swift.logging, version 1}
-        {id swift.lookup, version 0}
-        {id swift.names, version 0}
-        {id swift.package, version 0}
-        {id swift.runtime-product, version 0}
-        {id swift.threads, version 0}
-        {id swift.tokenise, version 0}
-        {id swift.version, version 0}
+        {id hfst:req:swift.dhfst, version 0}
+        {id hfst:req:swift.errors, version 0}
+        {id hfst:req:swift.linking, version 1}
+        {id hfst:req:swift.load, version 0}
+        {id hfst:req:swift.logging, version 1}
+        {id hfst:req:swift.lookup, version 0}
+        {id hfst:req:swift.names, version 0}
+        {id hfst:def:swift.package, version 0}
+        {id hfst:req:swift.runtime-product, version 0}
+        {id hfst:req:swift.threads, version 0}
+        {id hfst:req:swift.tokenise, version 0}
+        {id hfst:req:swift.version, version 0}
     )}
     {id table-copy-elimination, covered_rules (
-        table-residency.single-copy-load
-        table-residency.untrusted-size-fields
-        table-residency.views-not-copies
+        hfst:req:table-residency.single-copy-load
+        hfst:req:table-residency.untrusted-size-fields
+        hfst:req:table-residency.views-not-copies
     ), covered_claims (
-        {impl_name target-impl, rule table-residency.single-copy-load}
-        {impl_name target-impl, rule table-residency.untrusted-size-fields}
-        {impl_name target-impl, rule table-residency.views-not-copies}
+        {impl_name target-impl, rule hfst:req:table-residency.single-copy-load}
+        {impl_name target-impl, rule hfst:req:table-residency.untrusted-size-fields}
+        {impl_name target-impl, rule hfst:req:table-residency.views-not-copies}
     ), rule_versions_seen (
-        {id table-residency.single-copy-load, version 0}
-        {id table-residency.untrusted-size-fields, version 0}
-        {id table-residency.views-not-copies, version 0}
+        {id hfst:req:table-residency.single-copy-load, version 0}
+        {id hfst:req:table-residency.untrusted-size-fields, version 0}
+        {id hfst:req:table-residency.views-not-copies, version 0}
     )}
     {id upstream-bugs.t2.giellacg-sibling-subreadings, covered_rules (
-        pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn
+        hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn
     ), covered_claims (
-        {impl_name target-impl, rule pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn}
+        {impl_name target-impl, rule hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn}
     ), rule_versions_seen (
-        {id pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn, version 1}
+        {id hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn, version 1}
+    )}
+    {id upstream-bugs.t2.pmatch-loses-text, covered_rules (
+        hfst:req:pmatch-input.lossless
+        hfst:sem:pmatch-input.character
+        hfst:sem:pmatch-input.copied-text
+        hfst:sem:pmatch-input.modes
+        hfst:sem:pmatch-input.outside-alphabet
+        hfst:sem:pmatch-input.symbols
+        hfst:sem:pmatch.hfst-ol.pmatch-alphabet.locatefy-fn
+        hfst:sem:pmatch.hfst-ol.pmatch-alphabet.stringify-fn
+        hfst:sem:pmatch.hfst-ol.pmatch-container.initialize-input-fn
+    ), covered_claims (
+        {impl_name target-impl, rule hfst:req:pmatch-input.lossless}
+        {impl_name target-impl, rule hfst:sem:pmatch-input.character}
+        {impl_name target-impl, rule hfst:sem:pmatch-input.copied-text}
+        {impl_name target-impl, rule hfst:sem:pmatch-input.modes}
+        {impl_name target-impl, rule hfst:sem:pmatch-input.outside-alphabet}
+        {impl_name target-impl, rule hfst:sem:pmatch-input.symbols}
+        {impl_name target-impl, rule hfst:sem:pmatch.hfst-ol.pmatch-alphabet.locatefy-fn}
+        {impl_name target-impl, rule hfst:sem:pmatch.hfst-ol.pmatch-alphabet.stringify-fn}
+        {impl_name target-impl, rule hfst:sem:pmatch.hfst-ol.pmatch-container.initialize-input-fn}
+    ), rule_versions_seen (
+        {id hfst:req:pmatch-input.lossless, version 0}
+        {id hfst:sem:pmatch-input.character, version 0}
+        {id hfst:sem:pmatch-input.copied-text, version 0}
+        {id hfst:sem:pmatch-input.modes, version 0}
+        {id hfst:sem:pmatch-input.outside-alphabet, version 0}
+        {id hfst:sem:pmatch-input.symbols, version 0}
+        {id hfst:sem:pmatch.hfst-ol.pmatch-alphabet.locatefy-fn, version 1}
+        {id hfst:sem:pmatch.hfst-ol.pmatch-alphabet.stringify-fn, version 1}
+        {id hfst:sem:pmatch.hfst-ol.pmatch-container.initialize-input-fn, version 1}
     )}
     {id upstream-bugs.t3.i334, covered_rules (
-        twolc-compiler.hfst.twolcpre2.complete-alphabet-fn
+        hfst:sem:twolc-compiler.hfst.twolcpre2.complete-alphabet-fn
     ), covered_claims (
-        {impl_name target-impl, rule twolc-compiler.hfst.twolcpre2.complete-alphabet-fn}
+        {impl_name target-impl, rule hfst:sem:twolc-compiler.hfst.twolcpre2.complete-alphabet-fn}
     )}
     {id virtual-flag-core, covered_rules (
-        virtual-flag-algebra.backend-core
-        virtual-flag-algebra.materialized-reference
+        hfst:req:virtual-flag-algebra.backend-core
+        hfst:req:virtual-flag-algebra.materialized-reference
     ), covered_claims (
-        {impl_name target-impl, rule virtual-flag-algebra.backend-core}
-        {impl_name target-impl, rule virtual-flag-algebra.materialized-reference}
+        {impl_name target-impl, rule hfst:req:virtual-flag-algebra.backend-core}
+        {impl_name target-impl, rule hfst:req:virtual-flag-algebra.materialized-reference}
     ), rule_versions_seen (
-        {id virtual-flag-algebra.backend-core, version 0}
-        {id virtual-flag-algebra.materialized-reference, version 0}
+        {id hfst:req:virtual-flag-algebra.backend-core, version 0}
+        {id hfst:req:virtual-flag-algebra.materialized-reference, version 0}
     )}
     {id virtual-flag-frontends, covered_rules (
-        virtual-flag-algebra.frontend-compose
+        hfst:req:virtual-flag-algebra.frontend-compose
     ), covered_claims (
-        {impl_name target-impl, rule virtual-flag-algebra.frontend-compose}
+        {impl_name target-impl, rule hfst:req:virtual-flag-algebra.frontend-compose}
     ), rule_versions_seen (
-        {id virtual-flag-algebra.frontend-compose, version 0}
+        {id hfst:req:virtual-flag-algebra.frontend-compose, version 0}
     )}
     {id virtual-flag-intersection, covered_rules (
-        virtual-flag-algebra.intersection
+        hfst:req:virtual-flag-algebra.intersection
     ), covered_claims (
-        {impl_name target-impl, rule virtual-flag-algebra.intersection}
+        {impl_name target-impl, rule hfst:req:virtual-flag-algebra.intersection}
     ), rule_versions_seen (
-        {id virtual-flag-algebra.intersection, version 0}
+        {id hfst:req:virtual-flag-algebra.intersection, version 0}
     )}
     {id virtual-flag-special-compose, covered_rules (
-        virtual-flag-algebra.special-compose
+        hfst:req:virtual-flag-algebra.special-compose
     ), covered_claims (
-        {impl_name target-impl, rule virtual-flag-algebra.special-compose}
+        {impl_name target-impl, rule hfst:req:virtual-flag-algebra.special-compose}
     ), rule_versions_seen (
-        {id virtual-flag-algebra.special-compose, version 0}
+        {id hfst:req:virtual-flag-algebra.special-compose, version 0}
     )}
     {id virtual-flag-subtraction, covered_rules (
-        virtual-flag-algebra.subtraction
+        hfst:req:virtual-flag-algebra.subtraction
     ), covered_claims (
-        {impl_name target-impl, rule virtual-flag-algebra.subtraction}
+        {impl_name target-impl, rule hfst:req:virtual-flag-algebra.subtraction}
     ), rule_versions_seen (
-        {id virtual-flag-algebra.subtraction, version 0}
+        {id hfst:req:virtual-flag-algebra.subtraction, version 0}
     )}
     {id wasm.crates, covered_rules (
-        javascript.init
-        javascript.portable-build
-        javascript.typed-surface
+        hfst:req:javascript.init
+        hfst:req:javascript.portable-build
+        hfst:req:javascript.typed-surface
     ), covered_claims (
-        {impl_name js-impl, rule javascript.init}
-        {impl_name js-impl, rule javascript.typed-surface}
-        {impl_name target-impl, rule javascript.portable-build}
+        {impl_name js-impl, rule hfst:req:javascript.init}
+        {impl_name js-impl, rule hfst:req:javascript.typed-surface}
+        {impl_name target-impl, rule hfst:req:javascript.portable-build}
     ), rule_versions_seen (
-        {id javascript.init, version 1}
-        {id javascript.portable-build, version 1}
-        {id javascript.typed-surface, version 1}
+        {id hfst:req:javascript.init, version 1}
+        {id hfst:req:javascript.portable-build, version 1}
+        {id hfst:req:javascript.typed-surface, version 1}
     )}
     {id wasm.dhfst, covered_rules (
-        javascript.dhfst
+        hfst:req:javascript.dhfst
     ), covered_claims (
-        {impl_name target-impl, rule javascript.dhfst}
+        {impl_name target-impl, rule hfst:req:javascript.dhfst}
     ), rule_versions_seen (
-        {id javascript.dhfst, version 2}
+        {id hfst:req:javascript.dhfst, version 2}
     )}
     {id wasm.diagnostics, covered_rules (
-        javascript.diagnostics-as-data
+        hfst:req:javascript.diagnostics-as-data
     ), covered_claims (
-        {impl_name target-impl, rule javascript.diagnostics-as-data}
+        {impl_name target-impl, rule hfst:req:javascript.diagnostics-as-data}
     )}
     {id wasm.errors-and-handles, covered_rules (
-        javascript.errors
-        javascript.handle-lifetime
-        javascript.logging
+        hfst:req:javascript.errors
+        hfst:req:javascript.handle-lifetime
+        hfst:req:javascript.logging
     ), covered_claims (
-        {impl_name js-impl, rule javascript.errors}
-        {impl_name js-impl, rule javascript.handle-lifetime}
-        {impl_name js-impl, rule javascript.logging}
+        {impl_name js-impl, rule hfst:req:javascript.errors}
+        {impl_name js-impl, rule hfst:req:javascript.handle-lifetime}
+        {impl_name js-impl, rule hfst:req:javascript.logging}
     )}
     {id wasm.file-resolver, covered_rules (
-        javascript.named-file-resolver
+        hfst:req:javascript.named-file-resolver
     ), covered_claims (
-        {impl_name target-impl, rule javascript.named-file-resolver}
+        {impl_name target-impl, rule hfst:req:javascript.named-file-resolver}
     ), rule_versions_seen (
-        {id javascript.named-file-resolver, version 0}
+        {id hfst:req:javascript.named-file-resolver, version 0}
     )}
     {id wasm.hfst-js-parity, covered_rules (
-        javascript.hfst-js-parity
+        hfst:req:javascript.hfst-js-parity
     ), covered_claims (
-        {impl_name js-impl, rule javascript.hfst-js-parity}
+        {impl_name js-impl, rule hfst:req:javascript.hfst-js-parity}
     ), rule_versions_seen (
-        {id javascript.hfst-js-parity, version 2}
+        {id hfst:req:javascript.hfst-js-parity, version 2}
     )}
     {id wasm.host-facilities, covered_rules (
-        javascript.no-host-traps
+        hfst:req:javascript.no-host-traps
     ), covered_claims (
-        {impl_name target-impl, rule javascript.no-host-traps}
+        {impl_name target-impl, rule hfst:req:javascript.no-host-traps}
     )}
     {id wasm.lookup, covered_rules (
-        javascript.lookup
+        hfst:req:javascript.lookup
     ), covered_claims (
-        {impl_name target-impl, rule javascript.lookup}
+        {impl_name target-impl, rule hfst:req:javascript.lookup}
     )}
     {id wasm.optimised-lookup, covered_rules (
-        javascript.optimised-lookup
+        hfst:req:javascript.optimised-lookup
     ), covered_claims (
-        {impl_name target-impl, rule javascript.optimised-lookup}
+        {impl_name target-impl, rule hfst:req:javascript.optimised-lookup}
     ), rule_versions_seen (
-        {id javascript.optimised-lookup, version 2}
+        {id hfst:req:javascript.optimised-lookup, version 2}
     )}
     {id wasm.parity, covered_rules (
-        javascript.native-parity
+        hfst:req:javascript.native-parity
     ), covered_claims (
-        {impl_name js-impl, rule javascript.native-parity}
+        {impl_name js-impl, rule hfst:req:javascript.native-parity}
     ), rule_versions_seen (
-        {id javascript.native-parity, version 2}
+        {id hfst:req:javascript.native-parity, version 2}
     )}
     {id wasm.runtime-package, covered_rules (
-        javascript.read-only-module
+        hfst:req:javascript.read-only-module
     ), covered_claims (
-        {impl_name target-impl, rule javascript.read-only-module}
+        {impl_name target-impl, rule hfst:req:javascript.read-only-module}
     ), rule_versions_seen (
-        {id javascript.read-only-module, version 0}
+        {id hfst:req:javascript.read-only-module, version 0}
     )}
     {id wasm.tokenise, covered_rules (
-        javascript.tokenise
+        hfst:req:javascript.tokenise
     ), covered_claims (
-        {impl_name target-impl, rule javascript.tokenise}
+        {impl_name target-impl, rule hfst:req:javascript.tokenise}
     )}
     {id wasm.transducer-io, covered_rules (
-        javascript.load-bytes
+        hfst:req:javascript.load-bytes
     ), covered_claims (
-        {impl_name target-impl, rule javascript.load-bytes}
+        {impl_name target-impl, rule hfst:req:javascript.load-bytes}
     )}
     {id wasm.xfst-output, covered_rules (
-        javascript.xfst-output-sink
+        hfst:req:javascript.xfst-output-sink
     ), covered_claims (
-        {impl_name target-impl, rule javascript.xfst-output-sink}
+        {impl_name target-impl, rule hfst:req:javascript.xfst-output-sink}
     )}
     {id xfst-ambiguity-substring-med, covered_rules (
-        xfst-cmd.ambiguity
-        xfst-cmd.apply-med
-        xfst-cmd.substring
+        hfst:sem:xfst-cmd.ambiguity
+        hfst:sem:xfst-cmd.apply-med
+        hfst:sem:xfst-cmd.substring
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.ambiguity}
-        {impl_name target-impl, rule xfst-cmd.apply-med}
-        {impl_name target-impl, rule xfst-cmd.substring}
+        {impl_name target-impl, rule hfst:sem:xfst-cmd.ambiguity}
+        {impl_name target-impl, rule hfst:sem:xfst-cmd.apply-med}
+        {impl_name target-impl, rule hfst:sem:xfst-cmd.substring}
     ), rule_versions_seen (
-        {id xfst-cmd.ambiguity, version 0}
-        {id xfst-cmd.apply-med, version 0}
-        {id xfst-cmd.substring, version 0}
+        {id hfst:sem:xfst-cmd.ambiguity, version 0}
+        {id hfst:sem:xfst-cmd.apply-med, version 0}
+        {id hfst:sem:xfst-cmd.substring, version 0}
     )}
     {id xfst-interactive-help, covered_rules (
-        xfst-cmd.help
-        xfst-cmd.interactive-prompt
+        hfst:req:xfst-cmd.help
+        hfst:req:xfst-cmd.interactive-prompt
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.help}
-        {impl_name target-impl, rule xfst-cmd.interactive-prompt}
+        {impl_name target-impl, rule hfst:req:xfst-cmd.help}
+        {impl_name target-impl, rule hfst:req:xfst-cmd.interactive-prompt}
     ), rule_versions_seen (
-        {id xfst-cmd.help, version 0}
-        {id xfst-cmd.interactive-prompt, version 0}
+        {id hfst:req:xfst-cmd.help, version 0}
+        {id hfst:req:xfst-cmd.interactive-prompt, version 0}
     )}
     {id xfst-list-ranges, covered_rules (
-        xfst-cmd.list-range
+        hfst:sem:xfst-cmd.list-range
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.list-range}
+        {impl_name target-impl, rule hfst:sem:xfst-cmd.list-range}
     ), rule_versions_seen (
-        {id xfst-cmd.list-range, version 0}
+        {id hfst:sem:xfst-cmd.list-range, version 0}
     )}
     {id xfst-no-placeholders, covered_rules (
-        xfst-cmd.no-placeholders
-        xfst-cmd.print-counts
-        xfst-cmd.write-word-lists
+        hfst:req:xfst-cmd.no-placeholders
+        hfst:sem:xfst-cmd.print-counts
+        hfst:sem:xfst-cmd.write-word-lists
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.no-placeholders}
-        {impl_name target-impl, rule xfst-cmd.print-counts}
-        {impl_name target-impl, rule xfst-cmd.write-word-lists}
+        {impl_name target-impl, rule hfst:req:xfst-cmd.no-placeholders}
+        {impl_name target-impl, rule hfst:sem:xfst-cmd.print-counts}
+        {impl_name target-impl, rule hfst:sem:xfst-cmd.write-word-lists}
     ), rule_versions_seen (
-        {id xfst-cmd.no-placeholders, version 0}
-        {id xfst-cmd.print-counts, version 0}
-        {id xfst-cmd.write-word-lists, version 0}
+        {id hfst:req:xfst-cmd.no-placeholders, version 0}
+        {id hfst:sem:xfst-cmd.print-counts, version 0}
+        {id hfst:sem:xfst-cmd.write-word-lists, version 0}
     )}
     {id xfst-read-and-sort, covered_rules (
-        xfst-cmd.read-prolog
-        xfst-cmd.read-word-lists
-        xfst-cmd.sort
+        hfst:sem:xfst-cmd.read-prolog
+        hfst:sem:xfst-cmd.read-word-lists
+        hfst:sem:xfst-cmd.sort
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.read-prolog}
-        {impl_name target-impl, rule xfst-cmd.read-word-lists}
-        {impl_name target-impl, rule xfst-cmd.sort}
+        {impl_name target-impl, rule hfst:sem:xfst-cmd.read-prolog}
+        {impl_name target-impl, rule hfst:sem:xfst-cmd.read-word-lists}
+        {impl_name target-impl, rule hfst:sem:xfst-cmd.sort}
     ), rule_versions_seen (
-        {id xfst-cmd.read-prolog, version 0}
-        {id xfst-cmd.read-word-lists, version 0}
-        {id xfst-cmd.sort, version 0}
+        {id hfst:sem:xfst-cmd.read-prolog, version 0}
+        {id hfst:sem:xfst-cmd.read-word-lists, version 0}
+        {id hfst:sem:xfst-cmd.sort, version 0}
     )}
     {id xfst-result-flow, covered_rules (
-        xfst-cmd.errors-are-values
-        xfst-cmd.io-errors
+        hfst:req:xfst-cmd.errors-are-values
+        hfst:req:xfst-cmd.io-errors
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.errors-are-values}
-        {impl_name target-impl, rule xfst-cmd.io-errors}
+        {impl_name target-impl, rule hfst:req:xfst-cmd.errors-are-values}
+        {impl_name target-impl, rule hfst:req:xfst-cmd.io-errors}
     ), rule_versions_seen (
-        {id xfst-cmd.errors-are-values, version 0}
-        {id xfst-cmd.io-errors, version 0}
+        {id hfst:req:xfst-cmd.errors-are-values, version 0}
+        {id hfst:req:xfst-cmd.io-errors, version 0}
     )}
     {id xfst-shell.alias, covered_rules (
-        xfst-cmd.alias
+        hfst:sem:xfst-cmd.alias
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.alias}
+        {impl_name target-impl, rule hfst:sem:xfst-cmd.alias}
     ), rule_versions_seen (
-        {id xfst-cmd.alias, version 0}
+        {id hfst:sem:xfst-cmd.alias, version 0}
     )}
     {id xfst-shell.cancel.foma, covered_rules (
-        xfst-cmd.shell-cancel-foma
+        hfst:req:xfst-cmd.shell-cancel-foma
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.shell-cancel-foma}
+        {impl_name target-impl, rule hfst:req:xfst-cmd.shell-cancel-foma}
     )}
     {id xfst-shell.cancel.interrupt, covered_rules (
-        xfst-cmd.shell-cancel
+        hfst:req:xfst-cmd.shell-cancel
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.shell-cancel}
+        {impl_name target-impl, rule hfst:req:xfst-cmd.shell-cancel}
     ), rule_versions_seen (
-        {id xfst-cmd.shell-cancel, version 0}
+        {id hfst:req:xfst-cmd.shell-cancel, version 0}
     )}
     {id xfst-shell.cancel.transactional, covered_rules (
-        xfst-cmd.failed-command-no-effect
+        hfst:req:xfst-cmd.failed-command-no-effect
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.failed-command-no-effect}
+        {impl_name target-impl, rule hfst:req:xfst-cmd.failed-command-no-effect}
     ), rule_versions_seen (
-        {id xfst-cmd.failed-command-no-effect, version 0}
+        {id hfst:req:xfst-cmd.failed-command-no-effect, version 0}
     )}
     {id xfst-shell.complete-commands, covered_rules (
-        xfst-cmd.shell-complete-commands
+        hfst:req:xfst-cmd.shell-complete-commands
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.shell-complete-commands}
+        {impl_name target-impl, rule hfst:req:xfst-cmd.shell-complete-commands}
     ), rule_versions_seen (
-        {id xfst-cmd.shell-complete-commands, version 0}
+        {id hfst:req:xfst-cmd.shell-complete-commands, version 0}
     )}
     {id xfst-shell.completion, covered_rules (
-        xfst-cmd.shell-completion
+        hfst:req:xfst-cmd.shell-completion
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.shell-completion}
+        {impl_name target-impl, rule hfst:req:xfst-cmd.shell-completion}
     ), rule_versions_seen (
-        {id xfst-cmd.shell-completion, version 0}
+        {id hfst:req:xfst-cmd.shell-completion, version 0}
     )}
     {id xfst-shell.line-editor, covered_rules (
-        xfst-cmd.shell-line-editing
+        hfst:req:xfst-cmd.shell-line-editing
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.shell-line-editing}
+        {impl_name target-impl, rule hfst:req:xfst-cmd.shell-line-editing}
     ), rule_versions_seen (
-        {id xfst-cmd.shell-line-editing, version 0}
+        {id hfst:req:xfst-cmd.shell-line-editing, version 0}
     )}
     {id xfst-shell.loop-in-library, covered_rules (
-        xfst-cmd.shell-in-library
+        hfst:req:xfst-cmd.shell-in-library
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.shell-in-library}
+        {impl_name target-impl, rule hfst:req:xfst-cmd.shell-in-library}
     ), rule_versions_seen (
-        {id xfst-cmd.shell-in-library, version 0}
+        {id hfst:req:xfst-cmd.shell-in-library, version 0}
     )}
     {id xfst-shell.messages, covered_rules (
-        xfst-cmd.shell-messages
+        hfst:sem:xfst-cmd.shell-messages
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.shell-messages}
+        {impl_name target-impl, rule hfst:sem:xfst-cmd.shell-messages}
     ), rule_versions_seen (
-        {id xfst-cmd.shell-messages, version 0}
+        {id hfst:sem:xfst-cmd.shell-messages, version 0}
     )}
     {id xfst-shell.session-edges, covered_rules (
-        xfst-cmd.shell-session-edges
+        hfst:req:xfst-cmd.shell-session-edges
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.shell-session-edges}
+        {impl_name target-impl, rule hfst:req:xfst-cmd.shell-session-edges}
     ), rule_versions_seen (
-        {id xfst-cmd.shell-session-edges, version 0}
+        {id hfst:req:xfst-cmd.shell-session-edges, version 0}
     )}
     {id xfst-shell.terminal-output, covered_rules (
-        xfst-cmd.terminal-output
+        hfst:sem:xfst-cmd.terminal-output
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.terminal-output}
+        {impl_name target-impl, rule hfst:sem:xfst-cmd.terminal-output}
     ), rule_versions_seen (
-        {id xfst-cmd.terminal-output, version 0}
+        {id hfst:sem:xfst-cmd.terminal-output, version 0}
     )}
     {id xfst-shell.word-modes, covered_rules (
-        xfst-cmd.shell-word-modes
+        hfst:req:xfst-cmd.shell-word-modes
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.shell-word-modes}
+        {impl_name target-impl, rule hfst:req:xfst-cmd.shell-word-modes}
     ), rule_versions_seen (
-        {id xfst-cmd.shell-word-modes, version 0}
+        {id hfst:req:xfst-cmd.shell-word-modes, version 0}
     )}
     {id xfst-source, covered_rules (
-        xfst-cmd.source
+        hfst:req:xfst-cmd.source
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.source}
+        {impl_name target-impl, rule hfst:req:xfst-cmd.source}
     ), rule_versions_seen (
-        {id xfst-cmd.source, version 0}
+        {id hfst:req:xfst-cmd.source, version 0}
     )}
     {id xfst-variables-take-effect, covered_rules (
-        xfst-cmd.variables-take-effect
+        hfst:req:xfst-cmd.variables-take-effect
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.variables-take-effect}
+        {impl_name target-impl, rule hfst:req:xfst-cmd.variables-take-effect}
     ), rule_versions_seen (
-        {id xfst-cmd.variables-take-effect, version 0}
+        {id hfst:req:xfst-cmd.variables-take-effect, version 0}
     )}
     {id xre-escapes-and-list-ranges, covered_rules (
-        xfst-cmd.string-escapes
+        hfst:sem:xfst-cmd.string-escapes
     ), covered_claims (
-        {impl_name target-impl, rule xfst-cmd.string-escapes}
+        {impl_name target-impl, rule hfst:sem:xfst-cmd.string-escapes}
     ), rule_versions_seen (
-        {id xfst-cmd.string-escapes, version 0}
+        {id hfst:sem:xfst-cmd.string-escapes, version 0}
     )}
     {id xre-replace-pass, covered_rules (
-        xre-replace-pass.boundary-contexts
-        xre-replace-pass.cli
-        xre-replace-pass.refusals
-        xre-replace-pass.relation
-        xre-replace-pass.shape
+        hfst:req:xre-replace-pass.boundary-contexts
+        hfst:req:xre-replace-pass.cli
+        hfst:req:xre-replace-pass.refusals
+        hfst:req:xre-replace-pass.relation
+        hfst:req:xre-replace-pass.shape
     ), covered_claims (
-        {impl_name target-impl, rule xre-replace-pass.boundary-contexts}
-        {impl_name target-impl, rule xre-replace-pass.cli}
-        {impl_name target-impl, rule xre-replace-pass.refusals}
-        {impl_name target-impl, rule xre-replace-pass.relation}
-        {impl_name target-impl, rule xre-replace-pass.shape}
+        {impl_name target-impl, rule hfst:req:xre-replace-pass.boundary-contexts}
+        {impl_name target-impl, rule hfst:req:xre-replace-pass.cli}
+        {impl_name target-impl, rule hfst:req:xre-replace-pass.refusals}
+        {impl_name target-impl, rule hfst:req:xre-replace-pass.relation}
+        {impl_name target-impl, rule hfst:req:xre-replace-pass.shape}
     ), rule_versions_seen (
-        {id xre-replace-pass.boundary-contexts, version 0}
-        {id xre-replace-pass.cli, version 0}
-        {id xre-replace-pass.refusals, version 0}
-        {id xre-replace-pass.relation, version 0}
-        {id xre-replace-pass.shape, version 0}
+        {id hfst:req:xre-replace-pass.boundary-contexts, version 0}
+        {id hfst:req:xre-replace-pass.cli, version 0}
+        {id hfst:req:xre-replace-pass.refusals, version 0}
+        {id hfst:req:xre-replace-pass.relation, version 0}
+        {id hfst:req:xre-replace-pass.shape, version 0}
     )}
     {id xre-root-finalization, covered_rules (
-        xre-finalization.root-optimize
+        hfst:req:xre-finalization.root-optimize
     ), covered_claims (
-        {impl_name target-impl, rule xre-finalization.root-optimize}
+        {impl_name target-impl, rule hfst:req:xre-finalization.root-optimize}
     ), rule_versions_seen (
-        {id xre-finalization.root-optimize, version 0}
+        {id hfst:req:xre-finalization.root-optimize, version 0}
     )}
 )

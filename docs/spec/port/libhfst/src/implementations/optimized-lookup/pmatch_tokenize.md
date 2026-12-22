@@ -385,7 +385,7 @@
 > [spec:hfst:def:pmatch-tokenize.hfst-ol-tokenize.print-location-vector-fn]
 > void
 
-> [spec:hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-location-vector-fn]
+> [spec:hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-location-vector-fn+1]
 > Prints one cohort of `locations` to `outstream` according to
 > `s.output_format`. Branches (all except xerox/conllu/finnpos require
 > `locations.size() != 0`):
@@ -396,8 +396,9 @@
 >   `"\t<weight>"`; print a space (no newline). If first tag is the sentence
 >   boundary, print a blank line.
 > - `cg`: print cohort header `"<` + escaped `locations[0].input` + `>"` + endl.
->   For each location: if `output.find(input) == 0` (output begins with input),
->   print `\t"` + escaped input + `"` + `output.substr(input.size())`; else
+>   For each location: if `output.find(matched) == 0` (output begins with the
+>   input as the alphabet spells it), print `\t"` + escaped `matched` + `"` +
+>   `output.substr(matched.size())`; else
 >   print `\t` + `output`. If print_weights append `"\t<weight>"`; then endl.
 >   Finally print a blank line.
 >
@@ -418,7 +419,7 @@
 >   locations, outstream, s)`.
 > - `xerox`: compute `best_weight` = min weight over locations. With a
 >   `printed_something` flag, for each location: print it only if (`s.beam < 0`
->   or `weight <= best_weight + s.beam`) AND (`output != input`, i.e. it has a
+>   or `weight <= best_weight + s.beam`) AND (`output != matched`, i.e. it has a
 >   real analysis, OR it is the last location and nothing has been printed yet).
 >   When printing, emit `input` + `\t` + `output`; if print_weights, emit
 >   `\t<best_weight>` when it is the last-and-first-printed fallback else
