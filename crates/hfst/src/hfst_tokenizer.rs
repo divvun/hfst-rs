@@ -11,9 +11,8 @@
 //!
 //! 'MultiCharSymbolTrie' keeps the C++ algorithm verbatim, walking the input by
 //! byte index (mirroring the 'const char*' pointer arithmetic, with "past end"
-//! reading as a NUL byte); child tries are owned 'Box'es (the faithful owning
-//! equivalent of the C++ 'new'/'delete' pointers, auto-freed where the C++
-//! destructor 'delete'd them).
+//! reading as a NUL byte); child tries are owned 'Box'es, freed by a 'Drop'
+//! that keeps a long symbol's trie from recursing once for each of its bytes.
 
 use icu::segmenter::GraphemeClusterSegmenter;
 
@@ -34,10 +33,6 @@ fn byte_at(p: &[u8], i: usize) -> u8 {
 }
 
 // [spec:hfst:def:hfst-tokenizer.hfst.multi-char-symbol-trie]
-// The C++ destructor 'delete's every child trie; here the owned 'Box'es are
-// dropped automatically.
-// [spec:hfst:def:hfst-tokenizer.hfst.multi-char-symbol-trie.multi-char-symbol-trie-fn]
-// [spec:hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.multi-char-symbol-trie-fn]
 pub struct MultiCharSymbolTrie {
     symbol_rests: Vec<Option<Box<MultiCharSymbolTrie>>>,
     is_leaf: Vec<bool>,
@@ -71,14 +66,13 @@ impl MultiCharSymbolTrie {
         }
     }
 
-    // [spec:hfst:def:hfst-tokenizer.hfst.multi-char-symbol-trie.add-symbol-rest-fn]
-    // [spec:hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.add-symbol-rest-fn]
-    fn add_symbol_rest(&mut self, p: &[u8], pos: usize) {
+    // [spec:hfst:def:hfst-tokenizer.hfst.multi-char-symbol-trie.add-symbol-rest-fn+1]
+    // [spec:hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.add-symbol-rest-fn+1]
+    fn add_symbol_rest(&mut self, p: &[u8], pos: usize) -> &mut MultiCharSymbolTrie {
         let idx = byte_at(p, pos) as usize;
         self.symbol_rests[idx]
             .as_mut()
             .expect("symbol_rests[idx] was initialized before add_symbol_rest")
-            .add(p, pos + 1);
     }
 
     // [spec:hfst:def:hfst-tokenizer.hfst.multi-char-symbol-trie.get-symbol-rest-trie-fn]
@@ -94,43 +88,50 @@ impl MultiCharSymbolTrie {
         }
     }
 
-    // [spec:hfst:def:hfst-tokenizer.hfst.multi-char-symbol-trie.add-fn]
-    // [spec:hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.add-fn]
+    // [spec:hfst:def:hfst-tokenizer.hfst.multi-char-symbol-trie.add-fn+1]
+    // [spec:hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.add-fn+1]
     pub fn add(&mut self, p: &[u8], pos: usize) {
-        if Self::is_end_of_string(p, pos) {
-            self.set_symbol_end(p, pos);
-        } else {
-            self.init_symbol_rests(p, pos);
-            self.add_symbol_rest(p, pos);
+        let mut trie = self;
+        let mut pos = pos;
+        while !Self::is_end_of_string(p, pos) {
+            trie.init_symbol_rests(p, pos);
+            trie = trie.add_symbol_rest(p, pos);
+            pos += 1;
         }
+        trie.set_symbol_end(p, pos);
     }
 
-    // [spec:hfst:def:hfst-tokenizer.hfst.multi-char-symbol-trie.find-fn]
-    // [spec:hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.find-fn]
+    // [spec:hfst:def:hfst-tokenizer.hfst.multi-char-symbol-trie.find-fn+1]
+    // [spec:hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.find-fn+1]
     //
     // Returns the absolute byte index past the matched symbol (the C++ 'p+1'
     // pointer expressed as an offset), or 'None' for the C++ 'NULL'.
     pub fn find(&self, p: &[u8], pos: usize) -> Option<usize> {
-        let symbol_rest_trie = self.get_symbol_rest_trie(p, pos);
-        match symbol_rest_trie {
-            None => {
-                if self.is_symbol_end(p, pos) {
-                    return Some(pos + 1);
-                }
-                None
+        let mut trie = Some(self);
+        let mut pos = pos;
+        let mut symbol_end = None;
+        while let Some(node) = trie {
+            if node.is_symbol_end(p, pos) {
+                symbol_end = Some(pos + 1);
             }
-            Some(symbol_rest_trie) => {
-                let symbol_end = symbol_rest_trie.find(p, pos + 1);
-                match symbol_end {
-                    None => {
-                        if self.is_symbol_end(p, pos) {
-                            return Some(pos + 1);
-                        }
-                        None
-                    }
-                    Some(symbol_end) => Some(symbol_end),
-                }
-            }
+            trie = node.get_symbol_rest_trie(p, pos);
+            pos += 1;
+        }
+        symbol_end
+    }
+}
+
+impl Drop for MultiCharSymbolTrie {
+    // [spec:hfst:def:hfst-tokenizer.hfst.multi-char-symbol-trie.multi-char-symbol-trie-fn+1]
+    // [spec:hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.multi-char-symbol-trie-fn+1]
+    fn drop(&mut self) {
+        let mut orphans: Vec<Box<MultiCharSymbolTrie>> = self
+            .symbol_rests
+            .iter_mut()
+            .filter_map(Option::take)
+            .collect();
+        while let Some(mut trie) = orphans.pop() {
+            orphans.extend(trie.symbol_rests.iter_mut().filter_map(Option::take));
         }
     }
 }

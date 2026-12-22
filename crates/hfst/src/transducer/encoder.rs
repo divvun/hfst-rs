@@ -2,101 +2,109 @@
 
 use super::*;
 
-// [spec:hfst:def:transducer.hfst-ol.ol-letter-trie-vector]
-pub type OlLetterTrieVector = Vec<Option<Box<OlLetterTrie>>>;
+// [spec:hfst:def:transducer.hfst-ol.ol-letter-trie-vector+1]
+pub type OlLetterTrieVector = Vec<OlLetterTrieNode>;
 
-// [spec:hfst:def:transducer.hfst-ol.ol-letter-trie]
+/// One byte of a spelling: the symbol spelled up to and including it, and the
+/// bytes that carry some longer spelling on.
+pub struct OlLetterTrieNode {
+    symbol: SymbolNumber,
+    /// In byte order, each byte with the index of its node.
+    children: Vec<(u8, u32)>,
+}
+
+impl OlLetterTrieNode {
+    fn new() -> Self {
+        OlLetterTrieNode {
+            symbol: NO_SYMBOL_NUMBER,
+            children: Vec::new(),
+        }
+    }
+}
+
+/// The spellings of an alphabet's symbols, byte by byte.
+///
+/// A trie is as deep as its longest symbol has bytes, and a pmatch alphabet's
+/// character lists run to thousands. Its nodes therefore lie side by side in
+/// one vector and name each other by index, so that freeing them takes no
+/// stack, and every walk down them is a loop.
+// [spec:hfst:def:transducer.hfst-ol.ol-letter-trie+1]
+// [spec:hfst:def:transducer.hfst-ol.ol-letter-trie.ol-letter-trie-fn+1]
+// [spec:hfst:sem:transducer.hfst-ol.ol-letter-trie.ol-letter-trie-fn+1]
 pub struct OlLetterTrie {
-    letters: OlLetterTrieVector,
-    symbols: SymbolNumberVector,
+    /// Node 0 is the root, which spells nothing.
+    nodes: OlLetterTrieVector,
 }
 
 impl OlLetterTrie {
     pub fn new() -> Self {
-        let mut letters: OlLetterTrieVector = Vec::with_capacity(u8::MAX as usize + 1);
-        for _ in 0..(u8::MAX as usize + 1) {
-            letters.push(None);
-        }
         OlLetterTrie {
-            letters,
-            symbols: vec![NO_SYMBOL_NUMBER; u8::MAX as usize + 1],
+            nodes: vec![OlLetterTrieNode::new()],
         }
     }
 
-    // [spec:hfst:def:transducer.hfst-ol.ol-letter-trie.add-string-fn]
-    // [spec:hfst:sem:transducer.hfst-ol.ol-letter-trie.add-string-fn]
-    // 'p' is a 0-terminated byte slice positioned at the current char.
-    pub fn add_string(&mut self, p: &[u8], symbol_key: SymbolNumber) {
-        if p[1] == 0 {
-            self.symbols[p[0] as usize] = symbol_key;
-            return;
-        }
-        if self.letters[p[0] as usize].is_none() {
-            self.letters[p[0] as usize] = Some(Box::new(OlLetterTrie::new()));
-        }
-        let idx = p[0] as usize;
-        self.letters[idx]
-            .as_mut()
-            .expect("letters entry was set to Some just above")
-            .add_string(&p[1..], symbol_key);
+    fn child(&self, node: usize, byte: u8) -> Option<usize> {
+        let children = &self.nodes[node].children;
+        let at = children.binary_search_by_key(&byte, |&(b, _)| b).ok()?;
+        Some(children[at].1 as usize)
     }
 
-    // [spec:hfst:def:transducer.hfst-ol.ol-letter-trie.has-key-starting-with-fn]
-    // [spec:hfst:sem:transducer.hfst-ol.ol-letter-trie.has-key-starting-with-fn]
-    pub fn has_key_starting_with(&self, c: u8) -> bool {
-        self.letters[c as usize].is_some()
-    }
-
-    // [spec:hfst:def:transducer.hfst-ol.ol-letter-trie.find-key-fn]
-    // [spec:hfst:sem:transducer.hfst-ol.ol-letter-trie.find-key-fn]
-    // 'p' is an index into 'buf' advanced by reference, mirroring 'char ** p'.
-    // 'None' is the C++ NO_SYMBOL_NUMBER "no tokenization found" result.
-    pub fn find_key(&self, buf: &[u8], p: &mut usize) -> Option<SymbolNumber> {
-        // The leaf table stores NO_SYMBOL_NUMBER for unmapped bytes.
-        fn leaf(sym: SymbolNumber) -> Option<SymbolNumber> {
-            (sym != NO_SYMBOL_NUMBER).then_some(sym)
-        }
-        let old_p = *p;
-        *p += 1;
-        match self.letters[buf[old_p] as usize].as_ref() {
-            None => leaf(self.symbols[buf[old_p] as usize]),
-            Some(child) => match child.find_key(buf, p) {
-                Some(s) => Some(s),
-                None => {
-                    *p -= 1;
-                    leaf(self.symbols[buf[old_p] as usize])
+    // [spec:hfst:def:transducer.hfst-ol.ol-letter-trie.add-string-fn+1]
+    // [spec:hfst:sem:transducer.hfst-ol.ol-letter-trie.add-string-fn+1]
+    pub fn add_string(&mut self, spelling: &[u8], symbol_key: SymbolNumber) {
+        let mut node = 0;
+        for &byte in spelling {
+            let children = &self.nodes[node].children;
+            node = match children.binary_search_by_key(&byte, |&(b, _)| b) {
+                Ok(at) => children[at].1 as usize,
+                Err(at) => {
+                    let added = self.nodes.len();
+                    let index = u32::try_from(added).expect("value out of u32 range");
+                    self.nodes[node].children.insert(at, (byte, index));
+                    self.nodes.push(OlLetterTrieNode::new());
+                    added
                 }
-            },
+            };
+        }
+        // The root spells nothing, and no symbol may be read off no bytes.
+        if node != 0 {
+            self.nodes[node].symbol = symbol_key;
         }
     }
-}
 
-impl OlLetterTrie {
+    // [spec:hfst:def:transducer.hfst-ol.ol-letter-trie.has-key-starting-with-fn+1]
+    // [spec:hfst:sem:transducer.hfst-ol.ol-letter-trie.has-key-starting-with-fn+1]
+    pub fn has_key_starting_with(&self, c: u8) -> bool {
+        self.child(0, c)
+            .is_some_and(|node| !self.nodes[node].children.is_empty())
+    }
+
     /// Every symbol that spells the start of `bytes`, each with how many bytes
     /// it spells, shortest first.
     fn prefixes(&self, bytes: &[u8]) -> impl Iterator<Item = (usize, SymbolNumber)> {
-        let mut trie = Some(self);
+        let mut node = 0;
         bytes
             .iter()
             .enumerate()
             .map_while(move |(at, &byte)| {
-                let node = trie?;
-                trie = node.letters[byte as usize].as_deref();
-                Some((at + 1, node.symbols[byte as usize]))
+                node = self.child(node, byte)?;
+                Some((at + 1, self.nodes[node].symbol))
             })
             .filter(|&(_, symbol)| symbol != NO_SYMBOL_NUMBER)
     }
-}
 
-impl Drop for OlLetterTrie {
-    // [spec:hfst:def:transducer.hfst-ol.ol-letter-trie.ol-letter-trie-fn]
-    // [spec:hfst:sem:transducer.hfst-ol.ol-letter-trie.ol-letter-trie-fn]
-    fn drop(&mut self) {
-        for i in 0..self.letters.len() {
-            // 'delete letters[i]; letters[i] = 0;' — dropping the 'Box' frees the
-            // child trie (which recursively frees its children) and resetting the
-            // slot to 'None' mirrors the null assignment.
-            self.letters[i] = None;
+    // [spec:hfst:def:transducer.hfst-ol.ol-letter-trie.find-key-fn+1]
+    // [spec:hfst:sem:transducer.hfst-ol.ol-letter-trie.find-key-fn+1]
+    pub fn find_key(&self, buf: &[u8], p: &mut usize) -> Option<SymbolNumber> {
+        match self.prefixes(&buf[*p..]).last() {
+            Some((length, symbol)) => {
+                *p += length;
+                Some(symbol)
+            }
+            None => {
+                *p += 1;
+                None
+            }
         }
     }
 }
@@ -216,10 +224,8 @@ impl Encoder {
         let bytes = s.as_bytes();
         let strlen = bytes.len();
         // A symbol that spells the empty string cannot be tokenized out of the
-        // input — it would consume no bytes — and the trie walk below assumes at
-        // least one byte before the terminator. An alphabet read from a stream
-        // can hold one (two adjacent NUL separators), so drop it here rather
-        // than indexing past the end of a one-byte buffer.
+        // input: it would consume no bytes. An alphabet read from a stream can
+        // hold one (two adjacent NUL separators).
         if strlen == 0 {
             return;
         }
@@ -236,10 +242,7 @@ impl Encoder {
         {
             self.ascii_symbols[bytes[0] as usize] = NO_SYMBOL_NUMBER;
         }
-        // add_string walks a 0-terminated buffer.
-        let mut buf = bytes.to_vec();
-        buf.push(0);
-        self.letters.add_string(&buf, s_num as SymbolNumber);
+        self.letters.add_string(bytes, s_num as SymbolNumber);
     }
 
     pub(crate) fn prefixes(&self, text: &str) -> impl Iterator<Item = (usize, SymbolNumber)> {

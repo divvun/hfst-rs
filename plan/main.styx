@@ -3288,6 +3288,22 @@ children (
                             )
                         }
                     }
+
+                    {
+                        id upstream-bugs.t2.symbol-trie-recursion
+                        title "A symbol of a few thousand bytes overflows the stack: OlLetterTrie boxed each child in its parent and was freed one recursion level for each byte of the longest symbol, as upstream C++ frees it, and divvun-runtime's 2 MB tokeniser thread took the whole program down with it. HfstTokenizer's MultiCharSymbolTrie did the same. The encoder's trie is one vector of nodes, 60 bytes a node instead of 2.5 KB, and both are built, walked and freed in loops"
+                        kind @fix
+                        implements {
+                            target-impl (
+                                [spec:hfst:sem:transducer.hfst-ol.ol-letter-trie.ol-letter-trie-fn+1]
+                                [spec:hfst:sem:transducer.hfst-ol.ol-letter-trie.add-string-fn+1]
+                                [spec:hfst:sem:transducer.hfst-ol.ol-letter-trie.find-key-fn+1]
+                                [spec:hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.multi-char-symbol-trie-fn+1]
+                                [spec:hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.add-fn+1]
+                                [spec:hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.find-fn+1]
+                            )
+                        }
+                    }
                 )
             }
 

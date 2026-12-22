@@ -210,46 +210,41 @@
 > [spec:hfst:def:hfst-tokenizer.hfst.multi-char-symbol-trie.add-fn]
 > void
 
-> [spec:hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.add-fn]
+> [spec:hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.add-fn+1]
 > Inserts the NUL-terminated string starting at `p` into this trie node.
-> If `is_end_of_string(p)` is true (i.e. `*(p+1) == 0`, so `p` points at the
-> last character before the terminating NUL), call `set_symbol_end(p)` to
-> mark the byte `*p` as a leaf/symbol terminator at this node. Otherwise,
-> ensure the child trie for byte `*p` exists via `init_symbol_rests(p)`,
-> then recurse into that child with `add_symbol_rest(p)` (which calls the
-> child's `add(p+1)`). No return value; recursion descends one byte per
-> level.
+> Until `is_end_of_string(p)` is true (i.e. `*(p+1) == 0`, so `p` points at
+> the last character before the terminating NUL), ensure the child trie for
+> byte `*p` exists via `init_symbol_rests(p)`, and move on to that child and
+> to `p+1`. Then call `set_symbol_end(p)` to mark the byte `*p` as a
+> leaf/symbol terminator at the node reached. No return value.
+>
+> PORT DIVERGENCE (stack, deliberate): upstream recursed into the child, here
+> and in `find` and the destructor, one frame for each byte of the symbol. The
+> port loops, so that the length of a symbol is not limited by the stack.
 
 > [spec:hfst:def:hfst-tokenizer.hfst.multi-char-symbol-trie.add-symbol-rest-fn]
 > void
 
-> [spec:hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.add-symbol-rest-fn]
-> Continues insertion of a string into the child trie keyed by the first
-> byte. Indexes `symbol_rests` by `(unsigned char)(*p)` to get the child
-> MultiCharSymbolTrie pointer (assumed already non-NULL, normally ensured by
-> a prior `init_symbol_rests` call) and invokes its `add(p + 1)`, i.e.
-> recursively adds the remainder of the string starting one byte later. No
-> return value.
+> [spec:hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.add-symbol-rest-fn+1]
+> Returns the child trie that the string continues into: indexes
+> `symbol_rests` by `(unsigned char)(*p)` to get the child
+> MultiCharSymbolTrie, which a prior `init_symbol_rests` call has made. The
+> caller adds the remainder of the string, starting one byte later, to it.
 
 > [spec:hfst:def:hfst-tokenizer.hfst.multi-char-symbol-trie.find-fn]
 > const char *
 
-> [spec:hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.find-fn]
+> [spec:hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.find-fn+1]
 > Finds the longest registered multi-character symbol that is a prefix of
 > the NUL-terminated string `p`, returning a pointer just past that symbol's
 > last byte (i.e. to the next character after the match) or NULL if no
-> registered symbol is a prefix. Steps:
-> 1. `symbol_rest_trie = get_symbol_rest_trie(p)` = the child trie for byte
->    `*p` (or NULL if no child).
-> 2. If the child is NULL: if `is_symbol_end(p)` (byte `*p` is a leaf here),
->    return `p + 1`; otherwise return NULL.
-> 3. Otherwise recurse: `symbol_end = symbol_rest_trie->find(p + 1)`. If that
->    recursion returns NULL but `is_symbol_end(p)` is true, return `p + 1`
->    (a shorter symbol ends at this byte). Return `symbol_end` (which is the
->    longer match if found, else NULL when this byte is not a symbol end).
-> Const member function; gives precedence to the longest match because the
-> recursive (longer) result is preferred over the local symbol-end. Note the
-> trie indexes by single bytes, so a "character" here is one byte.
+> registered symbol is a prefix. Starting from this node, in a loop:
+> 1. If `is_symbol_end(p)` (byte `*p` is a leaf at the node), remember
+>    `p + 1`, in place of any shorter match.
+> 2. Move on to `get_symbol_rest_trie(p)`, the child trie for byte `*p`, and
+>    to `p + 1`; when there is no child, return what was remembered.
+> Const member function. Note the trie indexes by single bytes, so a
+> "character" here is one byte.
 
 > [spec:hfst:def:hfst-tokenizer.hfst.multi-char-symbol-trie.get-symbol-rest-trie-fn]
 > MultiCharSymbolTrie *
@@ -288,11 +283,9 @@
 > [spec:hfst:def:hfst-tokenizer.hfst.multi-char-symbol-trie.multi-char-symbol-trie-fn]
 > MultiCharSymbolTrie::~MultiCharSymbolTrie(void)
 
-> [spec:hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.multi-char-symbol-trie-fn]
-> Destructor. Iterates over every entry in `symbol_rests` and `delete`s the
-> pointed-to child MultiCharSymbolTrie. Since each child's own destructor
-> runs on delete, this recursively frees the entire subtree. NULL entries
-> are deleted harmlessly (delete on NULL is a no-op). No return value.
+> [spec:hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.multi-char-symbol-trie-fn+1]
+> Destructor. Frees the entire subtree without recursion: each node's children
+> are taken out of it before it is freed. No return value.
 
 > [spec:hfst:def:hfst-tokenizer.hfst.multi-char-symbol-trie.set-symbol-end-fn]
 > void

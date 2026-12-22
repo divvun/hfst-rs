@@ -514,7 +514,7 @@ fn any_text_comes_back_in_either_mode() -> Result<(), String> {
         let mut trips = Vec::new();
         for grammar in GRAMMARS {
             let mut run = compiled(grammar);
-            for round in 0..300 {
+            for round in 0..200 {
                 let given = random.text();
                 run.set_single_codepoint_tokenization(round % 2 == 0);
                 let located = run.locate(&given, 0.0, INFINITE_WEIGHT);

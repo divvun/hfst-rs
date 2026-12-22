@@ -174,6 +174,9 @@ rule_versions (
     {id hfst:sem:hfst-fst2strings.callback.operator-fn, version 1}
     {id hfst:sem:hfst-ol-transducer.hfst.implementations.extract-paths-fn, version 2}
     {id hfst:sem:hfst-ol-transducer.hfst.implementations.hfst-ol-transducer.extract-paths-fn, version 2}
+    {id hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.add-fn, version 1}
+    {id hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.find-fn, version 1}
+    {id hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.multi-char-symbol-trie-fn, version 1}
     {id hfst:sem:ol-lookup-enumeration.meta-arc-restriction, version 0}
     {id hfst:sem:pmatch-input.character, version 0}
     {id hfst:sem:pmatch-input.copied-text, version 0}
@@ -202,6 +205,9 @@ rule_versions (
     {id hfst:sem:prediction.seen-forms, version 0}
     {id hfst:sem:prediction.session, version 0}
     {id hfst:sem:prediction.whole-words, version 0}
+    {id hfst:sem:transducer.hfst-ol.ol-letter-trie.add-string-fn, version 1}
+    {id hfst:sem:transducer.hfst-ol.ol-letter-trie.find-key-fn, version 1}
+    {id hfst:sem:transducer.hfst-ol.ol-letter-trie.ol-letter-trie-fn, version 1}
     {id hfst:sem:tropical-weight-transducer.hfst.implementations.extract-paths-fn, version 2}
     {id hfst:sem:tropical-weight-transducer.hfst.implementations.tropical-weight-transducer.extract-paths-fn, version 2}
     {id hfst:sem:twolc-compiler.hfst.twolcpre2.complete-alphabet-fn, version 1}
@@ -447,6 +453,7 @@ derived_priorities (
     {id unary-driver, priority 0, derived_at 2026-08-21T21:18:14.374864Z}
     {id upstream-bugs.t2.giellacg-sibling-subreadings, priority 0, derived_at 2026-12-04T00:12:46.938129Z}
     {id upstream-bugs.t2.pmatch-loses-text, priority 0, derived_at 2026-12-22T01:58:21.568906Z}
+    {id upstream-bugs.t2.symbol-trie-recursion, priority 0, derived_at 2026-12-22T02:16:35.302122Z}
     {id upstream-bugs.t3.rs2-3, priority 0, derived_at 2026-08-21T21:18:14.374864Z}
     {id upstream-bugs.t3.rs3-centre, priority 0, derived_at 2026-08-24T19:58:10.172058Z}
     {id upstream-bugs.t3.slh-set-centre, priority 0, derived_at 2026-10-06T21:03:19.004443Z}
@@ -1519,6 +1526,28 @@ impl_evidence (
         {id hfst:sem:pmatch.hfst-ol.pmatch-alphabet.locatefy-fn, version 1}
         {id hfst:sem:pmatch.hfst-ol.pmatch-alphabet.stringify-fn, version 1}
         {id hfst:sem:pmatch.hfst-ol.pmatch-container.initialize-input-fn, version 1}
+    )}
+    {id upstream-bugs.t2.symbol-trie-recursion, covered_rules (
+        hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.add-fn
+        hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.find-fn
+        hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.multi-char-symbol-trie-fn
+        hfst:sem:transducer.hfst-ol.ol-letter-trie.add-string-fn
+        hfst:sem:transducer.hfst-ol.ol-letter-trie.find-key-fn
+        hfst:sem:transducer.hfst-ol.ol-letter-trie.ol-letter-trie-fn
+    ), covered_claims (
+        {impl_name target-impl, rule hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.add-fn}
+        {impl_name target-impl, rule hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.find-fn}
+        {impl_name target-impl, rule hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.multi-char-symbol-trie-fn}
+        {impl_name target-impl, rule hfst:sem:transducer.hfst-ol.ol-letter-trie.add-string-fn}
+        {impl_name target-impl, rule hfst:sem:transducer.hfst-ol.ol-letter-trie.find-key-fn}
+        {impl_name target-impl, rule hfst:sem:transducer.hfst-ol.ol-letter-trie.ol-letter-trie-fn}
+    ), rule_versions_seen (
+        {id hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.add-fn, version 1}
+        {id hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.find-fn, version 1}
+        {id hfst:sem:hfst-tokenizer.hfst.multi-char-symbol-trie.multi-char-symbol-trie-fn, version 1}
+        {id hfst:sem:transducer.hfst-ol.ol-letter-trie.add-string-fn, version 1}
+        {id hfst:sem:transducer.hfst-ol.ol-letter-trie.find-key-fn, version 1}
+        {id hfst:sem:transducer.hfst-ol.ol-letter-trie.ol-letter-trie-fn, version 1}
     )}
     {id upstream-bugs.t3.i334, covered_rules (
         hfst:sem:twolc-compiler.hfst.twolcpre2.complete-alphabet-fn
