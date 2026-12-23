@@ -38,10 +38,12 @@ mod input;
 mod matching;
 mod output;
 mod setup;
+mod situations;
 mod walk;
 mod walk_bookkeeping;
 
 use input::InputText;
+use situations::{Entry, Situations};
 use walk::PmatchWalk;
 
 // [spec:hfst:def:pmatch.hfst-ol.pmatch-container.epsilon-visit-key]
@@ -57,11 +59,11 @@ pub(crate) const COPIED: SymbolNumber = NO_SYMBOL_NUMBER;
 // [spec:hfst:req:pmatch-input.any-stack]
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Recursion {
-    /// The archive allows no more: the match goes on without what lies deeper.
-    Allowed,
-    /// The caller's stack may hold no more: the match has to be tried again.
-    Shallow,
-    /// A shallow match got that far, and is being given up.
+    /// The match goes on without what lies deeper.
+    Truncating,
+    /// The match has to be tried again some other way.
+    Trying,
+    /// A match being tried got that far, and is being given up.
     TooDeep,
 }
 
@@ -161,6 +163,10 @@ pub struct PmatchContainer {
     // plain (non-flag, non-Ins/RTN) epsilon arcs so flag-diacritic traversal
     // and RTN calls keep their own state and are never pruned by this path.
     pub(crate) epsilon_path: Vec<EpsilonVisitKey>,
+    /// What the match has tried, while it goes into each situation once.
+    // [spec:hfst:req:pmatch-termination.once]
+    situations: Option<Situations>,
+    warned_of_loop: bool,
     /// Memo of the Unicode class of each symbol, which the C++ kept on the
     /// alphabet — asking the question used to be a write to the loaded archive.
     pub(crate) unicode_cache: Vec<UnicodeClassCacheValue>,

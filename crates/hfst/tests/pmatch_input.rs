@@ -539,7 +539,7 @@ fn any_text_comes_back_in_either_mode() -> Result<(), String> {
 }
 
 // [spec:hfst:req:pmatch-input.any-stack/test]
-// [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.try-recurse-fn+1/test]
+// [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.try-recurse-fn+2/test]
 #[test]
 fn a_long_word_fits_any_stack() -> Result<(), String> {
     fn step() -> Vec<Trip> {

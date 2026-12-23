@@ -3313,6 +3313,29 @@ children (
                             target-impl ([spec:hfst:req:pmatch-input.any-stack])
                         }
                     }
+
+                    {
+                        id upstream-bugs.t2.pmatch-flag-loops
+                        title "A pmatch network with a loop of flag diacritics never ends: nothing stops a match going round it but the limit of 5,000 levels, which bounds one path and not their number, so Finnish's published tokeniser, whose build left its lexicon out, used processor time for ever on a single letter. Upstream C++ 3.16.2 does the same. A match that needs more recursion than the archive allows is tried a last time, going into each situation once"
+                        kind @fix
+                        implements {
+                            target-impl (
+                                [spec:hfst:sem:pmatch-termination.situation]
+                                [spec:hfst:req:pmatch-termination.once]
+                                [spec:hfst:sem:pmatch-termination.context]
+                                [spec:hfst:sem:pmatch-termination.unchanged]
+                                [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.try-recurse-fn+2]
+                            )
+                        }
+                        log (
+                            {
+                                at 2026-12-23T20:10:11.333473Z
+                                author "brendan@necessary.nu"
+                                kind @status
+                                text "Todo → Doing (nplan start)"
+                            }
+                        )
+                    }
                 )
             }
 

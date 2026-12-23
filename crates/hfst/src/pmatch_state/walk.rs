@@ -204,7 +204,7 @@ impl<'a> PmatchWalk<'a> {
                 }
                 if !self.try_entering_context(output, run) {
                     // no context to enter, regular input epsilon
-                    run.tape.write_pair(tape_pos, 0, output);
+                    run.write_tape(tape_pos, 0, output);
 
                     // [DIVERGENCE hfst/hfst#399] An entry/exit/capture arc
                     // mutates entry_stack/captures — state the memo key does
@@ -245,8 +245,9 @@ impl<'a> PmatchWalk<'a> {
 
                         if cap.1 - cap.0 != 0 {
                             let span = (cap.1 - cap.0) as u32;
-                            for (cell, &symbol) in (tape_pos..).zip(&run.input[cap.0..cap.1]) {
-                                run.tape.write_pair(cell, symbol, COPIED);
+                            for offset in 0..span {
+                                let symbol = run.input[cap.0 + offset as usize];
+                                run.write_tape(tape_pos + offset, symbol, COPIED);
                             }
                             self.get_analyses(input_pos + span, tape_pos + span, target, run);
                         }
@@ -315,7 +316,11 @@ impl<'a> PmatchWalk<'a> {
                 .wrapping_sub(1);
         }
         let target = self.net.transition_target(i);
-        self.get_analyses(input_pos, tape_pos, target, run);
+        if ctx == ContextChecking::NLC || ctx == ContextChecking::NRC {
+            run.checking_anew(|run| self.get_analyses(input_pos, tape_pos, target, run));
+        } else {
+            self.get_analyses(input_pos, tape_pos, target, run);
+        }
 
         // In case we have a negative context, we check to see if the context
         // matched. If it didn't, we schedule a passthrough arc after we've
@@ -418,7 +423,7 @@ impl<'a> PmatchWalk<'a> {
                     {
                         self.get_analyses(input_pos, tape_pos, target, run); // awkward
                     } else {
-                        run.tape.write_pair(tape_pos, this_input, this_output);
+                        run.write_tape(tape_pos, this_input, this_output);
                         self.get_analyses(input_pos + 1, tape_pos + 1, target, run);
                     }
                 } else {
@@ -482,6 +487,20 @@ impl<'a> PmatchWalk<'a> {
             }
             return;
         }
+        let mut visit = None;
+        if run.situations.is_some() {
+            match run.enter_situation(self.symbol, i, input_pos, tape_pos, self.frame()) {
+                Some(Entry::Visit(number)) => visit = Some(number),
+                Some(Entry::Refused(default_symbol_trap)) => {
+                    let frame = self.frame_mut();
+                    frame.default_symbol_trap = default_symbol_trap;
+                    frame.pending_passthrough = false;
+                    run.unrecurse();
+                    return;
+                }
+                None => {}
+            }
+        }
         self.frame_mut().default_symbol_trap = true;
         self.take_epsilons(input_pos, tape_pos, i + 1, run);
         if self.frame().pending_passthrough {
@@ -502,6 +521,9 @@ impl<'a> PmatchWalk<'a> {
         }
 
         if !run.has_queued_input(input_pos) {
+            if let Some(visit) = visit {
+                run.leave_situation(visit, self.frame().default_symbol_trap);
+            }
             run.unrecurse();
             return;
         }
@@ -579,6 +601,9 @@ impl<'a> PmatchWalk<'a> {
         {
             let s = self.core.alphabet.get_default_symbol();
             self.take_transitions(s, input_pos, tape_pos, i + 1, run);
+        }
+        if let Some(visit) = visit {
+            run.leave_situation(visit, self.frame().default_symbol_trap);
         }
         run.unrecurse();
     }

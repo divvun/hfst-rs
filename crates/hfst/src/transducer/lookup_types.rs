@@ -3,7 +3,7 @@
 use super::*;
 
 // [spec:hfst:def:transducer.hfst-ol.symbol-pair]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct SymbolPair {
     pub input: SymbolNumber,
     pub output: SymbolNumber,

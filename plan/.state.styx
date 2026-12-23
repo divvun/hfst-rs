@@ -64,6 +64,7 @@ rule_versions (
     {id hfst:req:ol-lookup-enumeration.representation-independence, version 0}
     {id hfst:req:pmatch-input.any-stack, version 0}
     {id hfst:req:pmatch-input.lossless, version 0}
+    {id hfst:req:pmatch-termination.once, version 0}
     {id hfst:req:prediction-evaluation.external, version 0}
     {id hfst:req:prediction-evaluation.held-out, version 0}
     {id hfst:req:prediction-evaluation.report, version 0}
@@ -185,10 +186,14 @@ rule_versions (
     {id hfst:sem:pmatch-input.modes, version 0}
     {id hfst:sem:pmatch-input.outside-alphabet, version 0}
     {id hfst:sem:pmatch-input.symbols, version 0}
+    {id hfst:sem:pmatch-termination.context, version 0}
+    {id hfst:sem:pmatch-termination.situation, version 0}
+    {id hfst:sem:pmatch-termination.unchanged, version 0}
     {id hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn, version 1}
     {id hfst:sem:pmatch.hfst-ol.pmatch-alphabet.locatefy-fn, version 1}
     {id hfst:sem:pmatch.hfst-ol.pmatch-alphabet.stringify-fn, version 1}
     {id hfst:sem:pmatch.hfst-ol.pmatch-container.initialize-input-fn, version 1}
+    {id hfst:sem:pmatch.hfst-ol.pmatch-container.try-recurse-fn, version 2}
     {id hfst:sem:prediction-model.form-score, version 0}
     {id hfst:sem:prediction-model.order, version 0}
     {id hfst:sem:prediction-model.word-score, version 0}
@@ -455,6 +460,7 @@ derived_priorities (
     {id twolc-sigma-numbering-permutation, priority 0, derived_at 2026-08-18T11:19:03.814367Z}
     {id unary-driver, priority 0, derived_at 2026-08-21T21:18:14.374864Z}
     {id upstream-bugs.t2.giellacg-sibling-subreadings, priority 0, derived_at 2026-12-04T00:12:46.938129Z}
+    {id upstream-bugs.t2.pmatch-flag-loops, priority 0, derived_at 2026-12-23T22:30:01.097738Z}
     {id upstream-bugs.t2.pmatch-long-word-stack, priority 0, derived_at 2026-12-22T09:06:30.679729Z}
     {id upstream-bugs.t2.pmatch-loses-text, priority 0, derived_at 2026-12-22T01:58:21.568906Z}
     {id upstream-bugs.t2.symbol-trie-recursion, priority 0, derived_at 2026-12-22T02:16:35.302122Z}
@@ -1506,6 +1512,25 @@ impl_evidence (
         {impl_name target-impl, rule hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn}
     ), rule_versions_seen (
         {id hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn, version 1}
+    )}
+    {id upstream-bugs.t2.pmatch-flag-loops, covered_rules (
+        hfst:req:pmatch-termination.once
+        hfst:sem:pmatch-termination.context
+        hfst:sem:pmatch-termination.situation
+        hfst:sem:pmatch-termination.unchanged
+        hfst:sem:pmatch.hfst-ol.pmatch-container.try-recurse-fn
+    ), covered_claims (
+        {impl_name target-impl, rule hfst:req:pmatch-termination.once}
+        {impl_name target-impl, rule hfst:sem:pmatch-termination.context}
+        {impl_name target-impl, rule hfst:sem:pmatch-termination.situation}
+        {impl_name target-impl, rule hfst:sem:pmatch-termination.unchanged}
+        {impl_name target-impl, rule hfst:sem:pmatch.hfst-ol.pmatch-container.try-recurse-fn}
+    ), rule_versions_seen (
+        {id hfst:req:pmatch-termination.once, version 0}
+        {id hfst:sem:pmatch-termination.context, version 0}
+        {id hfst:sem:pmatch-termination.situation, version 0}
+        {id hfst:sem:pmatch-termination.unchanged, version 0}
+        {id hfst:sem:pmatch.hfst-ol.pmatch-container.try-recurse-fn, version 2}
     )}
     {id upstream-bugs.t2.pmatch-long-word-stack, covered_rules (
         hfst:req:pmatch-input.any-stack
