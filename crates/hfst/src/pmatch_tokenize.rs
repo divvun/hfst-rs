@@ -484,8 +484,50 @@ fn u_char_type_is_modifier_letter(cp: u32) -> bool {
     }
 }
 
+// [spec:hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-fn+1]
+// [spec:hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-ex-fn+1]
+/// Prints an analysis with its lemma in quotes and first. CG-3 takes no line
+/// for a reading that does not open with the lemma, and some analysers write
+/// tags before it: Plains Cree's a verb's preverbs, Greenlandic's a prefix.
+fn print_lemma_and_tags(
+    analysis: &[crate::hfst_data_types::Symbol],
+    outstream: &mut dyn Write,
+    s: &TokenizeSettings,
+) {
+    let is_tag = |symbol: &str| is_cg_tag(symbol, &s.cg_tag_modifier_warned);
+    let symbols: Vec<&str> = analysis
+        .iter()
+        .map(|symbol| symbol.as_str())
+        .filter(|symbol| *symbol != "@PMATCH_BACKTRACK@")
+        .collect();
+    let lemma = symbols.iter().position(|symbol| !is_tag(symbol));
+    let (mut prefixes, rest) = symbols.split_at(lemma.unwrap_or(0));
+    let mut end_lemma = |outstream: &mut dyn Write| {
+        let _ = write!(outstream, "\"");
+        for prefix in std::mem::take(&mut prefixes) {
+            let _ = write!(outstream, " ");
+            print_escaping_backslashes(prefix.trim(), outstream);
+        }
+    };
+    let mut in_lemma = false;
+    for symbol in rest {
+        if in_lemma == is_tag(symbol) {
+            in_lemma = !in_lemma;
+            if in_lemma {
+                let _ = write!(outstream, "\"");
+            } else {
+                end_lemma(outstream);
+            }
+        }
+        print_escaping_backslashes(symbol, outstream);
+    }
+    if in_lemma {
+        end_lemma(outstream);
+    }
+}
+
 // [spec:hfst:def:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-fn]
-// [spec:hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-fn]
+// [spec:hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-fn+1]
 #[allow(clippy::too_many_arguments)]
 pub fn print_cg_subreading(
     indent: usize,
@@ -500,26 +542,7 @@ pub fn print_cg_subreading(
     s: &TokenizeSettings,
 ) {
     let _ = write!(outstream, "{}", "\t".repeat(indent));
-    let mut in_lemma = false;
-    for it in &out_syms[out_beg..out_end] {
-        if it == "@PMATCH_BACKTRACK@" {
-            continue;
-        }
-        let is_tag = is_cg_tag(it, &s.cg_tag_modifier_warned);
-        if in_lemma {
-            if is_tag {
-                in_lemma = false;
-                let _ = write!(outstream, "\"");
-            }
-        } else if !is_tag {
-            in_lemma = true;
-            let _ = write!(outstream, "\"");
-        }
-        print_escaping_backslashes(it, outstream);
-    }
-    if in_lemma {
-        let _ = write!(outstream, "\"");
-    }
+    print_lemma_and_tags(&out_syms[out_beg..out_end], outstream, s);
 
     if s.print_weights {
         let mut rounded = format!("{:.9}", weight);
@@ -558,7 +581,7 @@ pub fn print_cg_subreading(
 }
 
 // [spec:hfst:def:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-ex-fn]
-// [spec:hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-ex-fn]
+// [spec:hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-ex-fn+1]
 #[allow(clippy::too_many_arguments)]
 pub fn print_cg_subreading_ex(
     indent: usize,
@@ -574,26 +597,7 @@ pub fn print_cg_subreading_ex(
     s: &TokenizeSettings,
 ) {
     let _ = write!(outstream, "{}", "\t".repeat(indent));
-    let mut in_lemma = false;
-    for it in &out_syms[out_beg..out_end] {
-        if it == "@PMATCH_BACKTRACK@" {
-            continue;
-        }
-        let is_tag = is_cg_tag(it, &s.cg_tag_modifier_warned);
-        if in_lemma {
-            if is_tag {
-                in_lemma = false;
-                let _ = write!(outstream, "\"");
-            }
-        } else if !is_tag {
-            in_lemma = true;
-            let _ = write!(outstream, "\"");
-        }
-        print_escaping_backslashes(it, outstream);
-    }
-    if in_lemma {
-        let _ = write!(outstream, "\"");
-    }
+    print_lemma_and_tags(&out_syms[out_beg..out_end], outstream, s);
     if s.hack_uncompose && !middle.is_empty() {
         let _ = write!(outstream, " \"{}\"MIDTAPE", middle);
     }

@@ -189,6 +189,8 @@ rule_versions (
     {id hfst:sem:pmatch-termination.context, version 0}
     {id hfst:sem:pmatch-termination.situation, version 0}
     {id hfst:sem:pmatch-termination.unchanged, version 0}
+    {id hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-ex-fn, version 1}
+    {id hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-fn, version 1}
     {id hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn, version 1}
     {id hfst:sem:pmatch.hfst-ol.pmatch-alphabet.locatefy-fn, version 1}
     {id hfst:sem:pmatch.hfst-ol.pmatch-alphabet.stringify-fn, version 1}
@@ -459,6 +461,7 @@ derived_priorities (
     {id twolc-set-centre-declares-pairs, priority 0, derived_at 2026-10-06T21:03:19.004443Z}
     {id twolc-sigma-numbering-permutation, priority 0, derived_at 2026-08-18T11:19:03.814367Z}
     {id unary-driver, priority 0, derived_at 2026-08-21T21:18:14.374864Z}
+    {id upstream-bugs.t2.giellacg-lemma-first, priority 0, derived_at 2026-12-24T12:15:19.286474Z}
     {id upstream-bugs.t2.giellacg-sibling-subreadings, priority 0, derived_at 2026-12-04T00:12:46.938129Z}
     {id upstream-bugs.t2.pmatch-decomposed-unknown, priority 0, derived_at 2026-12-24T11:47:37.92225Z}
     {id upstream-bugs.t2.pmatch-flag-loops, priority 0, derived_at 2026-12-23T22:30:01.097738Z}
@@ -1506,6 +1509,16 @@ impl_evidence (
         {id hfst:req:table-residency.single-copy-load, version 0}
         {id hfst:req:table-residency.untrusted-size-fields, version 0}
         {id hfst:req:table-residency.views-not-copies, version 0}
+    )}
+    {id upstream-bugs.t2.giellacg-lemma-first, covered_rules (
+        hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-ex-fn
+        hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-fn
+    ), covered_claims (
+        {impl_name target-impl, rule hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-ex-fn}
+        {impl_name target-impl, rule hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-fn}
+    ), rule_versions_seen (
+        {id hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-ex-fn, version 1}
+        {id hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-fn, version 1}
     )}
     {id upstream-bugs.t2.giellacg-sibling-subreadings, covered_rules (
         hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-splitlocs-r-fn

@@ -3352,6 +3352,23 @@ children (
                             }
                         )
                     }
+
+                    {
+                        id upstream-bugs.t2.giellacg-lemma-first
+                        title "hfst-tokenise -g prints tags an analyser writes before the lemma ahead of it, and CG-3 takes no line for a reading that does not open with the lemma, so the analysis is lost: over a third of the words in Plains Cree text, Kven's numbers, Greenlandic's taanna. Upstream C++ prints them so too. The lemma is printed first and those tags after it"
+                        kind @fix
+                        implements {
+                            target-impl ([spec:hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-fn+1] [spec:hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-ex-fn+1])
+                        }
+                        log (
+                            {
+                                at 2026-12-24T12:14:41.636626Z
+                                author "brendan@necessary.nu"
+                                kind @status
+                                text "Todo → Doing (nplan start)"
+                            }
+                        )
+                    }
                 )
             }
 

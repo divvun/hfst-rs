@@ -317,7 +317,7 @@
 > [spec:hfst:def:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-ex-fn]
 > void
 
-> [spec:hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-ex-fn]
+> [spec:hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-ex-fn+1]
 > Prints one CG subreading line. Identical to `print_cg_subreading` (lemma/tag
 > quoting of output symbols `[out_beg, out_end)`, weight tag, and trailing
 > wordform from input symbols `[in_beg, in_end)`), with one extra step plus an
@@ -329,7 +329,8 @@
 >   compute `is_tag = is_cg_tag(sym)`; on transition from inside-lemma to a tag,
 >   close with `"`; on transition from outside-lemma to a non-tag, open with `"`;
 >   then print the symbol via `print_escaping_backslashes`. After the loop, if
->   still in_lemma, emit a closing `"`.
+>   still in_lemma, emit a closing `"`. Tags before the first lemma are printed
+>   after it, as `print_cg_subreading` prints them.
 > - If `s.hack_uncompose` and `!middle.empty()`: emit ` "middle"MIDTAPE`.
 > - If `s.print_weights`: format `weight` with `std::fixed`/setprecision(9), then
 >   trim trailing zeros after the decimal point (keeping one zero), and emit
@@ -341,7 +342,7 @@
 > [spec:hfst:def:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-fn]
 > void
 
-> [spec:hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-fn]
+> [spec:hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-fn+1]
 > Prints one CG subreading line to `outstream`. Steps:
 > - Emit `indent` tab characters (`string(indent, '\t')`).
 > - Iterate output symbols in `[out_beg, out_end)` with an `in_lemma` flag
@@ -352,6 +353,9 @@
 >   true) and emit an opening `"`. Then print the symbol via
 >   `print_escaping_backslashes`. After the loop, if still in_lemma emit a
 >   closing `"`.
+> - Tags before the first lemma are printed after its closing `"`, in their
+>   order, each with one space before it and none of its own around it. An
+>   analysis with no lemma is printed as it stands.
 > - If `s.print_weights`: format `weight` with `std::fixed` and precision 9 into
 >   a string, then trim trailing zeros after the decimal point (scanning from
 >   the right, keeping exactly one zero immediately after the dot, stopping at
@@ -359,6 +363,12 @@
 > - If `in_beg != in_end`: concatenate input symbols `[in_beg, in_end)` into a
 >   form string, and emit ` "<` + (escaped form) + `>"`.
 > - Emit `std::endl` to finish the line. Writes only to `outstream`.
+>
+> PORT DIVERGENCE (upstream data loss deliberately fixed). Upstream prints the
+> tags where the analyser has them, as in `\tPV/e "kîwêhtahêw" V TA`. CG-3 takes
+> a line for a reading only when it opens with the lemma, and for text
+> otherwise, so the analysis was lost: that of every Plains Cree verb with a
+> preverb, of Greenlandic's `taanna`, and of Kven's numbers.
 
 > [spec:hfst:def:pmatch-tokenize.hfst-ol-tokenize.print-escaping-backslashes-fn]
 > void
