@@ -61,7 +61,7 @@ fn a_reading_opens_with_its_lemma() -> Result<(), String> {
         CASES
             .iter()
             .map(|(symbols, expected)| {
-                let symbols: Vec<Symbol> = symbols.iter().map(|s| Symbol::new(s)).collect();
+                let symbols: Vec<Symbol> = symbols.iter().copied().map(Symbol::new).collect();
                 let form = [Symbol::new("x")];
                 let (mut plain, mut extended) = (Vec::new(), Vec::new());
                 print_cg_subreading(
