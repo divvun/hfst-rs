@@ -215,8 +215,14 @@ impl PmatchContainer {
             run.running_weight = running_weight;
             run.counters.clone_from(&counters);
         };
-        let mut attempt = |run: &mut Self| {
-            PmatchWalk::entering(core, net).do_match(input_pos, tape_pos, run);
+        let mut attempt = |run: &mut Self| match &net.tables {
+            NetTables::Optimized(_) => {
+                PmatchWalk::<OptimizedTables>::entering(core, net)
+                    .do_match(input_pos, tape_pos, run);
+            }
+            NetTables::Tokeniser(_) => {
+                PmatchWalk::<TokeniserNet>::entering(core, net).do_match(input_pos, tape_pos, run);
+            }
         };
 
         if self.goes_no_deeper_than(allowed.min(SHALLOW), &mut attempt) {

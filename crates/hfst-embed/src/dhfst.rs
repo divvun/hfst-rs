@@ -55,6 +55,10 @@ pub fn read_dhfst(bytes: &[u8], package: &Package) -> Result<Dhfst, Error> {
                 meta: reader.meta().map(str::to_owned),
             }))
         }
+        DhfstType::Tokeniser => Err(Error::new(
+            INVALID,
+            "the bytes hold a DHFST tokeniser, which is read as a tokeniser",
+        )),
     }
 }
 

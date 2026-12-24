@@ -612,6 +612,7 @@ pub mod fst2fst {
         error, hfst_parse_format_name, hfst_set_program_name, verbose_print, warning,
     };
     use clap::ArgAction;
+    use hfst::dhfst_tokeniser_writer::{TokeniserOptions, write_archive};
     use hfst::hfst_data_types::ImplementationType;
     use hfst::hfst_input_stream::HfstInputStream;
     use hfst::hfst_output_stream::HfstOutputStream;
@@ -619,13 +620,23 @@ pub mod fst2fst {
     use hfst::tools::dhfst::{DEFAULT_FALLBACK_DEPTH, DhfstKind, DhfstOptions, write_dhfst};
     use hfst::tools::format::format_description;
     use hfst::tools::metadata::hfst_get_name;
-    use std::io::Write;
+    use std::io::{Read, Write};
 
     /// The format name `-f` takes for DHFST. DHFST is an output mode, not an
     /// implementation type: hfst writes it but never reads it, so it has no
     /// place in the type-name vocabulary.
-    // [spec:hfst:def:dhfst.fst2fst+2]
+    // [spec:hfst:def:dhfst.fst2fst+3]
     const DHFST_FORMAT: &str = "dhfst";
+
+    /// What `--dhfst-type` asks for.
+    // [spec:hfst:def:dhfst.fst2fst+3]
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    enum DhfstOutput {
+        /// One transducer, as an error model or acceptor.
+        Transducer(DhfstKind),
+        /// A whole pmatch archive.
+        Tokeniser,
+    }
 
     /// One occurrence of an output-type option, in the order it was written.
     ///
@@ -662,8 +673,8 @@ pub mod fst2fst {
         #[arg(short = 'f', long = "format", value_name = "FMT", action = ArgAction::Append)]
         format: Vec<String>,
 
-        /// With -f dhfst, what the file holds: errmodel or acceptor
-        /// (required)
+        /// With -f dhfst, what the file holds: errmodel, acceptor, or
+        /// tokeniser for an archive of hfst pmatch2fst (required)
         #[arg(long = "dhfst-type", value_name = "TYPE")]
         dhfst_type: Option<String>,
 
@@ -737,7 +748,7 @@ pub mod fst2fst {
                             .unwrap_or_default();
                         // DHFST is written from weighted optimized lookup, so
                         // that is the type the transducers convert to.
-                        // [spec:hfst:sem:dhfst.fst2fst+2]
+                        // [spec:hfst:sem:dhfst.fst2fst+3]
                         let ty = if name.eq_ignore_ascii_case(DHFST_FORMAT) {
                             ImplementationType::HFST_OLW_TYPE
                         } else {
@@ -774,10 +785,11 @@ pub mod fst2fst {
         }
 
         /// What `--dhfst-type` names, if it was given.
-        fn dhfst_kind(&self) -> Option<DhfstKind> {
+        fn dhfst_output(&self) -> Option<DhfstOutput> {
             match self.dhfst_type.as_deref() {
-                Some("errmodel") => Some(DhfstKind::ErrorModel),
-                Some("acceptor") => Some(DhfstKind::Acceptor),
+                Some("errmodel") => Some(DhfstOutput::Transducer(DhfstKind::ErrorModel)),
+                Some("acceptor") => Some(DhfstOutput::Transducer(DhfstKind::Acceptor)),
+                Some("tokeniser") => Some(DhfstOutput::Tokeniser),
                 _ => None,
             }
         }
@@ -793,18 +805,21 @@ pub mod fst2fst {
 
         /// Refuse the DHFST options anywhere they would do nothing, and
         /// `-f dhfst` without its type.
-        // [spec:hfst:sem:dhfst.fst2fst+2]
+        // [spec:hfst:sem:dhfst.fst2fst+3]
         fn validate_dhfst(&self, opts: &CommonOptions) -> ToolResult {
             let depth_given = self.max_fallback_depth.is_some() || self.unbounded_fallback;
-            let refusal = if self.dhfst_type.is_some() && self.dhfst_kind().is_none() {
-                Some("--dhfst-type takes errmodel or acceptor")
+            let acceptor = DhfstOutput::Transducer(DhfstKind::Acceptor);
+            let refusal = if self.dhfst_type.is_some() && self.dhfst_output().is_none() {
+                Some("--dhfst-type takes errmodel, acceptor or tokeniser")
             } else if !self.writes_dhfst() && self.dhfst_type.is_some() {
                 Some("--dhfst-type applies only to -f dhfst")
             } else if self.writes_dhfst() && self.dhfst_type.is_none() {
-                Some("-f dhfst needs --dhfst-type errmodel or --dhfst-type acceptor")
+                Some("-f dhfst needs --dhfst-type errmodel, acceptor or tokeniser")
             } else if !self.writes_dhfst() && depth_given {
                 Some("--max-fallback-depth and --unbounded-fallback apply only to -f dhfst")
-            } else if self.dhfst_kind() == Some(DhfstKind::Acceptor) && depth_given {
+            } else if [Some(acceptor), Some(DhfstOutput::Tokeniser)].contains(&self.dhfst_output())
+                && depth_given
+            {
                 Some(
                     "--max-fallback-depth and --unbounded-fallback apply only to \
                      --dhfst-type errmodel",
@@ -813,6 +828,8 @@ pub mod fst2fst {
                 Some("--max-fallback-depth and --unbounded-fallback are mutually exclusive")
             } else if self.writes_dhfst() && self.use_backend_format {
                 Some("DHFST has no HFST3 header to leave out, so -b does not apply to -f dhfst")
+            } else if self.dhfst_output() == Some(DhfstOutput::Tokeniser) && self.quick {
+                Some("a tokeniser is written from tables made already, so -Q does not apply to it")
             } else {
                 None
             };
@@ -905,7 +922,7 @@ pub mod fst2fst {
         quick: bool,
         /// '-f dhfst --dhfst-type': write DHFST of this type from the weighted
         /// optimized lookup the transducer converts to.
-        dhfst: Option<DhfstKind>,
+        dhfst: Option<DhfstOutput>,
         /// '--max-fallback-depth' / '--unbounded-fallback': the DHFST fallback
         /// depth bound, `None` for no bound.
         dhfst_depth: Option<u32>,
@@ -982,9 +999,62 @@ pub mod fst2fst {
         0
     }
 
+    /// The input's file name, by which the meta section names the source, as
+    /// `dhfst-tools` does: from the same file the two differ only in the
+    /// writer.
+    fn source_name(common: &CommonOptions) -> String {
+        match common.input_filename.as_str() {
+            "<stdin>" => String::new(),
+            path => std::path::Path::new(path)
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+        }
+    }
+
+    /// Write a DHFST file that has passed its check, and print the writer's
+    /// report.
+    fn save(common: &CommonOptions, bytes: &[u8], report: &str) -> i32 {
+        let saved = common
+            .output_writer()
+            .and_then(|mut out| out.write_all(bytes).and_then(|()| out.flush()));
+        if let Err(e) = saved {
+            error(
+                common,
+                1,
+                0,
+                &format!("cannot write {}: {e}", common.output_filename),
+            );
+            return 1;
+        }
+        verbose_print(common, report);
+        0
+    }
+
+    /// Write the pmatch archive that is the input as a DHFST tokeniser.
+    // [spec:hfst:sem:dhfst.fst2fst+3]
+    fn write_tokeniser_file(common: &CommonOptions) -> i32 {
+        let options = TokeniserOptions {
+            threads: 0,
+            source_name: source_name(common),
+        };
+        let mut archive = Vec::new();
+        let written = (common.input_reader())
+            .and_then(|mut input| input.read_to_end(&mut archive))
+            .map_err(|e| format!("cannot read {}: {e}", common.input_filename))
+            .and_then(|_| write_archive(archive, &options).map_err(|e| e.to_string()));
+        match written {
+            Ok(written) => save(common, &written.bytes, &written.report()),
+            Err(e) => {
+                error(common, 1, 0, &e);
+                1
+            }
+        }
+    }
+
     /// Write the one transducer of `instream` as DHFST of the type asked
     /// for, as the library writes it, and print the writer's report.
-    // [spec:hfst:sem:dhfst.fst2fst+2]
+    // [spec:hfst:sem:dhfst.fst2fst+3]
     fn write_dhfst_file(
         common: &CommonOptions,
         options: &Options,
@@ -1014,20 +1084,11 @@ pub mod fst2fst {
                 hfst_get_name(&orig, &common.input_filename)
             ),
         );
-        // The meta section names the source by its file name, as dhfst-tools
-        // does, so from the same file the two differ only in the writer.
-        let source_name = match common.input_filename.as_str() {
-            "<stdin>" => String::new(),
-            path => std::path::Path::new(path)
-                .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_default(),
-        };
         let dhfst_options = DhfstOptions {
             kind,
             max_fallback_depth: options.dhfst_depth,
             quick: options.quick,
-            source_name,
+            source_name: source_name(common),
         };
         let written = match write_dhfst(orig, &dhfst_options) {
             Ok(w) => w,
@@ -1036,20 +1097,7 @@ pub mod fst2fst {
                 return 1;
             }
         };
-        let saved = common
-            .output_writer()
-            .and_then(|mut out| out.write_all(&written.bytes).and_then(|()| out.flush()));
-        if let Err(e) = saved {
-            error(
-                common,
-                1,
-                0,
-                &format!("cannot write {}: {e}", common.output_filename),
-            );
-            return 1;
-        }
-        verbose_print(common, &written.report);
-        0
+        save(common, &written.bytes, &written.report)
     }
 
     // [spec:hfst:def:hfst-fst2fst.main-fn]
@@ -1063,7 +1111,7 @@ pub mod fst2fst {
             output_type: args.output_type(&common),
             hfst_format: !args.use_backend_format,
             quick: args.quick,
-            dhfst: args.dhfst_kind().filter(|_| args.writes_dhfst()),
+            dhfst: args.dhfst_output().filter(|_| args.writes_dhfst()),
             dhfst_depth: args.dhfst_depth(),
         };
         // close buffers, we use streams
@@ -1080,8 +1128,11 @@ pub mod fst2fst {
             verbose_print(
                 &common,
                 match kind {
-                    DhfstKind::ErrorModel => "Writing a DHFST error model\n",
-                    DhfstKind::Acceptor => "Writing a DHFST acceptor\n",
+                    DhfstOutput::Transducer(DhfstKind::ErrorModel) => {
+                        "Writing a DHFST error model\n"
+                    }
+                    DhfstOutput::Transducer(DhfstKind::Acceptor) => "Writing a DHFST acceptor\n",
+                    DhfstOutput::Tokeniser => "Writing a DHFST tokeniser\n",
                 },
             );
         } else if options.hfst_format {
@@ -1117,6 +1168,10 @@ pub mod fst2fst {
             return Err(1);
         }
 
+        if options.dhfst == Some(DhfstOutput::Tokeniser) {
+            return cli::from_code(write_tokeniser_file(&common));
+        }
+
         // here starts the buffer handling part
         // (the C wraps the ctor in try/catch on FileIsInGZFormatException,
         // ImplementationTypeNotAvailableException and HfstException; the Rust
@@ -1136,7 +1191,7 @@ pub mod fst2fst {
 
         // DHFST bypasses the transducer output stream: the output is created
         // only once the written bytes have passed the self-check.
-        if let Some(kind) = options.dhfst {
+        if let Some(DhfstOutput::Transducer(kind)) = options.dhfst {
             return cli::from_code(write_dhfst_file(&common, &options, kind, &mut instream));
         }
 
@@ -1166,14 +1221,14 @@ pub mod fst2fst {
 
     #[cfg(test)]
     mod tests {
-        use super::{Args, DhfstKind};
+        use super::{Args, DhfstKind, DhfstOutput};
         use clap::Parser;
 
         fn args(argv: &[&str]) -> Args {
             Args::try_parse_from(argv).expect("the options parse")
         }
 
-        // [spec:hfst:def:dhfst.fst2fst+2/test]
+        // [spec:hfst:def:dhfst.fst2fst+3/test]
         #[test]
         fn resolves_the_dhfst_options() {
             assert!(!args(&["hfst-fst2fst", "-f", "olw"]).writes_dhfst());
@@ -1184,16 +1239,17 @@ pub mod fst2fst {
             assert_eq!(bounded.dhfst_depth(), Some(1));
             let unbounded = args(&["hfst-fst2fst", "-f", "dhfst", "--unbounded-fallback"]);
             assert_eq!(unbounded.dhfst_depth(), None);
-            assert_eq!(default.dhfst_kind(), None);
+            assert_eq!(default.dhfst_output(), None);
             for (name, kind) in [
-                ("errmodel", DhfstKind::ErrorModel),
-                ("acceptor", DhfstKind::Acceptor),
+                ("errmodel", DhfstOutput::Transducer(DhfstKind::ErrorModel)),
+                ("acceptor", DhfstOutput::Transducer(DhfstKind::Acceptor)),
+                ("tokeniser", DhfstOutput::Tokeniser),
             ] {
                 let typed = args(&["hfst-fst2fst", "-f", "dhfst", "--dhfst-type", name]);
-                assert_eq!(typed.dhfst_kind(), Some(kind));
+                assert_eq!(typed.dhfst_output(), Some(kind));
             }
             let unknown = args(&["hfst-fst2fst", "-f", "dhfst", "--dhfst-type", "x"]);
-            assert_eq!(unknown.dhfst_kind(), None);
+            assert_eq!(unknown.dhfst_output(), None);
         }
     }
 }

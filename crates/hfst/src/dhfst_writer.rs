@@ -1051,7 +1051,7 @@ fn class_sections(classes: &Classes, words: usize) -> (Vec<u8>, Vec<u8>) {
 
 /// A section that is a `u32` count, a zero `u32`, and the records. For
 /// `STAT` the zero is the start state: the writer stores the start first.
-fn counted_section(count: u32, records: &[u8]) -> Vec<u8> {
+pub(crate) fn counted_section(count: u32, records: &[u8]) -> Vec<u8> {
     let mut out: Vec<u8> = Vec::with_capacity(8 + records.len());
     out.extend_from_slice(&count.to_le_bytes());
     out.extend_from_slice(&0u32.to_le_bytes());
@@ -1080,7 +1080,7 @@ fn meta_section(model: &SourceModel, options: &WriteOptions, report: &WriteRepor
 
 /// The header, the section table and the sections, each section at a
 /// multiple of 8 and zero-padded to one.
-// [spec:hfst:sem:dhfst.header+2]
+// [spec:hfst:sem:dhfst.header+3]
 // [spec:hfst:sem:dhfst.layout]
 fn assemble(sections: &[([u8; 4], Vec<u8>)], flags: u32, max_depth: u32) -> Vec<u8> {
     let table_len = sections.len() * SECTION_ENTRY_LEN;

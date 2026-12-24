@@ -1,6 +1,6 @@
 schema_version 8
 
-last_sync_at 2026-12-22T12:52:44.044877Z
+last_sync_at 2026-12-24T19:34:30.577894Z
 
 rule_versions (
     {id hfst:def:dhfst.regular-symbol, version 0}
@@ -164,13 +164,22 @@ rule_versions (
     {id hfst:sem:dhfst.acceptor-write, version 0}
     {id hfst:sem:dhfst.bhfst-member, version 2}
     {id hfst:sem:dhfst.encoding, version 0}
-    {id hfst:sem:dhfst.fst2fst, version 2}
-    {id hfst:sem:dhfst.header, version 2}
+    {id hfst:sem:dhfst.fst2fst, version 3}
+    {id hfst:sem:dhfst.header, version 3}
     {id hfst:sem:dhfst.layout, version 0}
     {id hfst:sem:dhfst.meta, version 1}
+    {id hfst:sem:dhfst.pmatch2fst, version 0}
     {id hfst:sem:dhfst.reader, version 0}
     {id hfst:sem:dhfst.self-check, version 0}
     {id hfst:sem:dhfst.source-model, version 0}
+    {id hfst:sem:dhfst.tokeniser-layout, version 0}
+    {id hfst:sem:dhfst.tokeniser-meta, version 0}
+    {id hfst:sem:dhfst.tokeniser-reader, version 0}
+    {id hfst:sem:dhfst.tokeniser-rows, version 0}
+    {id hfst:sem:dhfst.tokeniser-runtime, version 0}
+    {id hfst:sem:dhfst.tokeniser-self-check, version 0}
+    {id hfst:sem:dhfst.tokeniser-source, version 0}
+    {id hfst:sem:dhfst.tokeniser-write, version 0}
     {id hfst:sem:dhfst.write, version 1}
     {id hfst:sem:general-lookup-termination.enumeration-divergence, version 0}
     {id hfst:sem:hfst-extract-strings.hfst.extract-strings-cb.operator-fn, version 1}
@@ -445,6 +454,7 @@ derived_priorities (
     {id test-health.delete-ignored, priority 0, derived_at 2026-08-24T19:58:10.172058Z}
     {id test-health.foma-subtract, priority 0, derived_at 2026-08-24T19:58:10.172058Z}
     {id thfst.bhfst, priority 3, derived_at 2026-07-11T20:19:58.119495Z}
+    {id thfst.dhfst-tokeniser, priority 1, derived_at 2026-12-24T19:34:30.577894Z}
     {id thfst.io, priority 3, derived_at 2026-07-11T20:19:58.119495Z}
     {id thfst.oracle, priority 3, derived_at 2026-07-11T20:19:58.119495Z}
     {id thfst.seam, priority 2, derived_at 2026-07-11T20:19:58.119495Z}
@@ -1510,6 +1520,37 @@ impl_evidence (
         {id hfst:req:table-residency.untrusted-size-fields, version 0}
         {id hfst:req:table-residency.views-not-copies, version 0}
     )}
+    {id thfst.dhfst-tokeniser, covered_rules (
+        hfst:sem:dhfst.pmatch2fst
+        hfst:sem:dhfst.tokeniser-layout
+        hfst:sem:dhfst.tokeniser-meta
+        hfst:sem:dhfst.tokeniser-reader
+        hfst:sem:dhfst.tokeniser-rows
+        hfst:sem:dhfst.tokeniser-runtime
+        hfst:sem:dhfst.tokeniser-self-check
+        hfst:sem:dhfst.tokeniser-source
+        hfst:sem:dhfst.tokeniser-write
+    ), covered_claims (
+        {impl_name target-impl, rule hfst:sem:dhfst.pmatch2fst}
+        {impl_name target-impl, rule hfst:sem:dhfst.tokeniser-layout}
+        {impl_name target-impl, rule hfst:sem:dhfst.tokeniser-meta}
+        {impl_name target-impl, rule hfst:sem:dhfst.tokeniser-reader}
+        {impl_name target-impl, rule hfst:sem:dhfst.tokeniser-rows}
+        {impl_name target-impl, rule hfst:sem:dhfst.tokeniser-runtime}
+        {impl_name target-impl, rule hfst:sem:dhfst.tokeniser-self-check}
+        {impl_name target-impl, rule hfst:sem:dhfst.tokeniser-source}
+        {impl_name target-impl, rule hfst:sem:dhfst.tokeniser-write}
+    ), rule_versions_seen (
+        {id hfst:sem:dhfst.pmatch2fst, version 0}
+        {id hfst:sem:dhfst.tokeniser-layout, version 0}
+        {id hfst:sem:dhfst.tokeniser-meta, version 0}
+        {id hfst:sem:dhfst.tokeniser-reader, version 0}
+        {id hfst:sem:dhfst.tokeniser-rows, version 0}
+        {id hfst:sem:dhfst.tokeniser-runtime, version 0}
+        {id hfst:sem:dhfst.tokeniser-self-check, version 0}
+        {id hfst:sem:dhfst.tokeniser-source, version 0}
+        {id hfst:sem:dhfst.tokeniser-write, version 0}
+    )}
     {id upstream-bugs.t2.giellacg-lemma-first, covered_rules (
         hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-ex-fn
         hfst:sem:pmatch-tokenize.hfst-ol-tokenize.print-cg-subreading-fn
@@ -1562,7 +1603,6 @@ impl_evidence (
     )}
     {id upstream-bugs.t2.pmatch-loses-text, covered_rules (
         hfst:req:pmatch-input.lossless
-        hfst:sem:pmatch-input.character
         hfst:sem:pmatch-input.copied-text
         hfst:sem:pmatch-input.modes
         hfst:sem:pmatch-input.outside-alphabet
@@ -1572,7 +1612,6 @@ impl_evidence (
         hfst:sem:pmatch.hfst-ol.pmatch-container.initialize-input-fn
     ), covered_claims (
         {impl_name target-impl, rule hfst:req:pmatch-input.lossless}
-        {impl_name target-impl, rule hfst:sem:pmatch-input.character}
         {impl_name target-impl, rule hfst:sem:pmatch-input.copied-text}
         {impl_name target-impl, rule hfst:sem:pmatch-input.modes}
         {impl_name target-impl, rule hfst:sem:pmatch-input.outside-alphabet}
@@ -1582,7 +1621,6 @@ impl_evidence (
         {impl_name target-impl, rule hfst:sem:pmatch.hfst-ol.pmatch-container.initialize-input-fn}
     ), rule_versions_seen (
         {id hfst:req:pmatch-input.lossless, version 0}
-        {id hfst:sem:pmatch-input.character, version 0}
         {id hfst:sem:pmatch-input.copied-text, version 0}
         {id hfst:sem:pmatch-input.modes, version 0}
         {id hfst:sem:pmatch-input.outside-alphabet, version 0}

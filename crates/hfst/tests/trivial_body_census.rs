@@ -235,6 +235,13 @@ const SANCTIONED: &[(&str, &str, &str, &str)] = &[
          neither prefix nor weight. rustfst's own TrivialLookAheadMatcher \
          answers false for the same reason.",
     ),
+    (
+        "crates/hfst/src/pmatch/transducer_tables.rs",
+        "start",
+        "0",
+        "A net in optimized lookup starts at the first entry of its index table. \
+         A DHFST tokeniser's nets share their tables, so there it varies.",
+    ),
 ];
 
 /// How a method with no body at all is spelled in the census.

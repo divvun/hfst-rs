@@ -48,13 +48,18 @@ pub fn output_format(name: &str) -> Option<OutputFormat> {
 
 // [spec:hfst:req:javascript.tokenise]
 // [spec:hfst:req:python.load+1]
+// [spec:hfst:sem:dhfst.tokeniser-runtime]
 /// The tokeniser in pmatch container bytes: a weighted optimized-lookup
-/// stream whose first transducer is named TOP, as `hfst pmatch2fst` writes,
-/// as a run over the container. A caller that wants more runs at once makes
+/// stream whose first transducer is named TOP, or a DHFST tokeniser, both as
+/// `hfst pmatch2fst` writes, as a run over the container. A caller that wants more runs at once makes
 /// them over its core with [`PmatchContainer::from_core`].
 pub fn read_tokeniser(bytes: &[u8], package: &Package) -> Result<PmatchContainer, Error> {
     if bytes.is_empty() {
         return Err(stream::empty());
+    }
+    let mut cursor = bytes;
+    if hfst::dhfst_header::has_magic(bytes) {
+        return PmatchContainer::new_from_stream(&mut cursor).map_err(stream::read_error);
     }
     let member = stream::member(bytes, package)?;
     if member.format != Format::OptimizedLookupWeighted {
@@ -72,7 +77,6 @@ pub fn read_tokeniser(bytes: &[u8], package: &Package) -> Result<PmatchContainer
         }
         None => return Err(not_a_container("its first transducer is not named TOP")),
     }
-    let mut cursor = bytes;
     PmatchContainer::new_from_stream(&mut cursor).map_err(stream::read_error)
 }
 
@@ -462,6 +466,49 @@ mod tests {
 
     fn spans(tokens: &[Token]) -> Vec<(usize, usize)> {
         tokens.iter().map(|t| (t.start, t.end)).collect()
+    }
+
+    // [spec:hfst:sem:dhfst.tokeniser-runtime/test]
+    #[test]
+    fn a_dhfst_tokeniser_reads_as_its_archive() -> Result<(), String> {
+        struct Read {
+            archive: Vec<Token>,
+            tokeniser: Vec<Token>,
+            as_model: String,
+        }
+        fn alike(
+            Read {
+                archive,
+                tokeniser,
+                as_model,
+            }: Read,
+        ) -> Result<(), String> {
+            if tokeniser != archive {
+                return Err(format!("{tokeniser:?} and not {archive:?}"));
+            }
+            if !as_model.contains("read as a tokeniser") {
+                return Err(format!("as a speller model: {as_model}"));
+            }
+            Ok(())
+        }
+        fn step() -> Read {
+            let archive = fixture();
+            let options = hfst::dhfst_tokeniser_writer::TokeniserOptions::default();
+            let written = hfst::dhfst_tokeniser_writer::write_archive(archive.clone(), &options)
+                .expect("the tokeniser writes")
+                .bytes;
+            let found = |bytes: &[u8]| {
+                let mut run = load(bytes).expect("the tokeniser reads");
+                tokens(&mut run, "🐱 Øl, x", &TokeniseOptions::default())
+            };
+            Read {
+                archive: found(&archive),
+                tokeniser: found(&written),
+                as_model: crate::dhfst::read_dhfst(&written, &crate::TEST_PACKAGE)
+                    .map_or_else(|e| e.to_string(), |_| "it reads".to_owned()),
+            }
+        }
+        alike(step())
     }
 
     // [spec:hfst:req:javascript.tokenise/test]

@@ -102,7 +102,7 @@ fn write_dhfst(dir: &Path, input: &Path, extra: &[&str]) -> Vec<u8> {
 }
 
 // [spec:hfst:sem:dhfst.write+1/test]
-// [spec:hfst:def:dhfst.fst2fst+2/test]
+// [spec:hfst:def:dhfst.fst2fst+3/test]
 #[test]
 fn writes_what_dhfst_tools_writes() {
     let tmp = tempfile::tempdir().expect("tempdir");
@@ -116,7 +116,7 @@ fn writes_what_dhfst_tools_writes() {
     }
 }
 
-// [spec:hfst:sem:dhfst.fst2fst+2/test]
+// [spec:hfst:sem:dhfst.fst2fst+3/test]
 // [spec:hfst:sem:dhfst.source-model/test]
 #[test]
 fn converts_other_formats_as_olw_does() {
@@ -128,7 +128,7 @@ fn converts_other_formats_as_olw_does() {
     assert_dhfst_tools_but_writer(&write_dhfst(tmp.path(), &tropical, &[]), "errmodel.dhfst");
 }
 
-// [spec:hfst:sem:dhfst.fst2fst+2/test]
+// [spec:hfst:sem:dhfst.fst2fst+3/test]
 // [spec:hfst:sem:dhfst.meta+1/test]
 #[test]
 fn writes_standard_output_and_reports_with_verbose() {
@@ -165,7 +165,7 @@ fn writes_standard_output_and_reports_with_verbose() {
     assert!(reader.meta().is_some_and(|m| m.contains("\"source\":\"\"")));
 }
 
-// [spec:hfst:sem:dhfst.fst2fst+2/test]
+// [spec:hfst:sem:dhfst.fst2fst+3/test]
 #[test]
 fn refuses_what_it_cannot_write() {
     let tmp = tempfile::tempdir().expect("tempdir");
@@ -194,7 +194,7 @@ fn refuses_what_it_cannot_write() {
         ),
         (
             &["-f", "dhfst"][..],
-            "-f dhfst needs --dhfst-type errmodel or --dhfst-type acceptor",
+            "-f dhfst needs --dhfst-type errmodel, acceptor or tokeniser",
         ),
         (
             &["-f", "olw", "--dhfst-type", "errmodel"][..],
@@ -212,7 +212,7 @@ fn refuses_what_it_cannot_write() {
         ),
         (
             &["-f", "dhfst", "--dhfst-type", "lexicon"][..],
-            "--dhfst-type takes errmodel or acceptor",
+            "--dhfst-type takes errmodel, acceptor or tokeniser",
         ),
     ] {
         let result = output(
@@ -335,7 +335,7 @@ fn bhfst_stores_dhfst_error_model_unchanged() {
 }
 
 // [spec:hfst:sem:dhfst.bhfst-member+2/test]
-// [spec:hfst:sem:dhfst.header+2/test]
+// [spec:hfst:sem:dhfst.header+3/test]
 #[test]
 fn bhfst_refuses_a_broken_or_misplaced_dhfst() {
     let tmp = tempfile::tempdir().expect("tempdir");

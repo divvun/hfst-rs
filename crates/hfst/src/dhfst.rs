@@ -133,17 +133,23 @@ pub fn pair_kind(
     }
 }
 
+// One slice, and so one bounds check, for each: a match over a tokeniser reads
+// tens of millions of these a second.
+#[inline(always)]
 pub(crate) fn u16_at(b: &[u8], at: usize) -> u16 {
-    u16::from_le_bytes([b[at], b[at + 1]])
+    let bytes = b[at..at + 2].try_into().expect("two bytes");
+    u16::from_le_bytes(bytes)
 }
 
+#[inline(always)]
 pub(crate) fn u32_at(b: &[u8], at: usize) -> u32 {
-    u32::from_le_bytes([b[at], b[at + 1], b[at + 2], b[at + 3]])
+    let bytes = b[at..at + 4].try_into().expect("four bytes");
+    u32::from_le_bytes(bytes)
 }
 
+#[inline(always)]
 pub(crate) fn u64_at(b: &[u8], at: usize) -> u64 {
-    let mut bytes = [0u8; 8];
-    bytes.copy_from_slice(&b[at..at + 8]);
+    let bytes = b[at..at + 8].try_into().expect("eight bytes");
     u64::from_le_bytes(bytes)
 }
 
@@ -688,7 +694,7 @@ fn check_order(q: u32, previous: &Entry, entry: &Entry) -> crate::error::Result<
 
 /// The header: magic, type, version, reserved fields and flags. Answers
 /// `(flags, section count, longest fallback chain)`.
-// [spec:hfst:sem:dhfst.header+2]
+// [spec:hfst:sem:dhfst.header+3]
 fn parse_header(b: &[u8]) -> crate::error::Result<(u32, usize, u32)> {
     let kind = read_type(b)?;
     if kind != DhfstType::ErrorModel {
@@ -973,8 +979,8 @@ mod tests {
         out
     }
 
-    // [spec:hfst:def:dhfst.header+2/test]
-    // [spec:hfst:sem:dhfst.header+2/test]
+    // [spec:hfst:def:dhfst.header+3/test]
+    // [spec:hfst:sem:dhfst.header+3/test]
     #[test]
     fn refuses_headers_it_does_not_read() {
         let bytes = written();

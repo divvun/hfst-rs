@@ -56,6 +56,9 @@ impl<T: TableEntry> EntryTable<T> {
 pub(crate) trait Archive: BufRead {
     /// The next `len` bytes, or `None` when the archive ends before them.
     fn take(&mut self, len: usize) -> Option<Bytes>;
+
+    /// Everything from here to the end.
+    fn rest(&mut self) -> std::io::Result<Bytes>;
 }
 
 /// The next table of `archive`, which its header says has `len` entries.
@@ -75,6 +78,10 @@ impl Archive for Shared {
     fn take(&mut self, len: usize) -> Option<Bytes> {
         let rest = self.get_mut();
         (len <= rest.len()).then(|| rest.split_to(len))
+    }
+
+    fn rest(&mut self) -> std::io::Result<Bytes> {
+        Ok(std::mem::take(self.get_mut()))
     }
 }
 
@@ -112,5 +119,12 @@ impl Archive for Streamed<'_> {
         // Growing without knowing where it ends leaves up to twice the bytes.
         bytes.shrink_to_fit();
         Some(bytes.into())
+    }
+
+    fn rest(&mut self) -> std::io::Result<Bytes> {
+        let mut bytes = Vec::new();
+        self.0.read_to_end(&mut bytes)?;
+        bytes.shrink_to_fit();
+        Ok(bytes.into())
     }
 }

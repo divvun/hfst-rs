@@ -260,12 +260,14 @@ pub mod pmatch2fst {
     use crate::cli::{self, CommonArgs, ToolArgs, ToolResult, UnaryIo};
     use crate::globals::CommonOptions;
     use crate::hfst_commandline::{hfst_set_program_name, verbose_print};
+    use hfst::dhfst_tokeniser_writer::TokeniserOptions;
     use hfst::hfst_data_types::ImplementationType;
     use hfst::hfst_output_stream::HfstOutputStream;
     use hfst::tools::pmatch2fst::{
-        ArchiveError, Pmatch2FstOptions, compile_ruleset, write_ruleset,
+        ArchiveError, Definitions, Pmatch2FstOptions, compile_ruleset, tokeniser_ruleset,
+        write_ruleset,
     };
-    use std::io::Read;
+    use std::io::{Read, Write};
 
     /// hfst-pmatch2fst's command line.
     //
@@ -299,6 +301,32 @@ pub mod pmatch2fst {
         /// When compiling Like() operations, include cosine distance info
         #[arg(short = '2', long = "cosine-distances")]
         cosine_distances: bool,
+
+        /// Write the archive in FMT format: optimized-lookup-weighted (the
+        /// default) or dhfst, which is smaller and which older tools do not
+        /// read
+        #[arg(short = 'f', long = "format", value_name = "FMT")]
+        format: Option<String>,
+    }
+
+    // [spec:hfst:sem:dhfst.pmatch2fst]
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    enum ArchiveFormat {
+        #[default]
+        OptimizedLookup,
+        Dhfst,
+    }
+
+    impl Args {
+        fn archive_format(&self) -> Option<ArchiveFormat> {
+            match self.format.as_deref() {
+                None | Some("optimized-lookup-weighted" | "olw") => {
+                    Some(ArchiveFormat::OptimizedLookup)
+                }
+                Some("dhfst") => Some(ArchiveFormat::Dhfst),
+                Some(_) => None,
+            }
+        }
     }
 
     impl ToolArgs for Args {
@@ -308,6 +336,17 @@ pub mod pmatch2fst {
 
         fn apply_io(&self, opts: &mut CommonOptions) {
             self.io.apply(opts);
+        }
+
+        fn validate(&self, opts: &CommonOptions) -> ToolResult {
+            if self.archive_format().is_some() {
+                return Ok(());
+            }
+            eprintln!(
+                "{}: --format takes optimized-lookup-weighted or dhfst",
+                opts.program_name
+            );
+            Err(1)
         }
     }
 
@@ -321,6 +360,7 @@ pub mod pmatch2fst {
         flatten: bool,
         /// C: `static bool include_cosine_distances = false;` ('--cosine-distances').
         include_cosine_distances: bool,
+        format: ArchiveFormat,
     }
 
     // C: the compilation format, chosen at compile time from the available
@@ -394,6 +434,10 @@ pub mod pmatch2fst {
             }
         };
 
+        if options.format == ArchiveFormat::Dhfst {
+            return write_dhfst(common, &mut definitions);
+        }
+
         let mut outstream = match HfstOutputStream::new_filename(
             &common.output_filename,
             ImplementationType::HFST_OLW_TYPE,
@@ -425,6 +469,45 @@ pub mod pmatch2fst {
         Ok(())
     }
 
+    /// Write the archive as DHFST. The output is opened only once the bytes
+    /// have passed their check.
+    // [spec:hfst:sem:dhfst.pmatch2fst]
+    fn write_dhfst(common: &CommonOptions, definitions: &mut Definitions) -> ToolResult {
+        let source_name = match common.input_filename.as_str() {
+            "<stdin>" => String::new(),
+            path => std::path::Path::new(path)
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+        };
+        let written = tokeniser_ruleset(
+            definitions,
+            &TokeniserOptions {
+                threads: 0,
+                source_name,
+            },
+            common.verbose,
+            &mut std::io::stderr(),
+        )
+        .map_err(|e| e.to_string())
+        .and_then(|written| {
+            (common.output_writer())
+                .and_then(|mut out| out.write_all(&written.bytes).and_then(|()| out.flush()))
+                .map_err(|e| format!("cannot write {}: {e}", common.output_filename))?;
+            Ok(written)
+        });
+        match written {
+            Ok(written) => {
+                verbose_print(common, &written.report());
+                Ok(())
+            }
+            Err(e) => {
+                eprintln!("{}: {e}", common.program_name);
+                Err(1)
+            }
+        }
+    }
+
     // [spec:hfst:def:hfst-pmatch2fst.main-fn]
     // [spec:hfst:sem:hfst-pmatch2fst.main-fn]
     pub(in crate::tools) fn execute(args: Vec<String>) -> ToolResult {
@@ -436,6 +519,7 @@ pub mod pmatch2fst {
             epsilonname: args.epsilon.clone(),
             flatten: args.flatten,
             include_cosine_distances: args.cosine_distances,
+            format: args.archive_format().unwrap_or_default(),
         };
         verbose_print(
             &common,
@@ -452,6 +536,41 @@ pub mod pmatch2fst {
             }
         };
         process_stream(&common, &options, &mut *input)
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::{ArchiveFormat, Args};
+        use clap::Parser;
+
+        // [spec:hfst:sem:dhfst.pmatch2fst/test]
+        #[test]
+        fn only_dhfst_changes_the_format() -> Result<(), String> {
+            fn as_named(formats: [Option<ArchiveFormat>; 5]) -> Result<(), String> {
+                let unchanged = Some(ArchiveFormat::OptimizedLookup);
+                let dhfst = Some(ArchiveFormat::Dhfst);
+                if formats == [unchanged, unchanged, unchanged, dhfst, None] {
+                    Ok(())
+                } else {
+                    Err(format!("{formats:?}"))
+                }
+            }
+            fn step() -> [Option<ArchiveFormat>; 5] {
+                [
+                    &[][..],
+                    &["-f", "olw"],
+                    &["--format", "optimized-lookup-weighted"],
+                    &["-f", "dhfst"],
+                    &["-f", "foma"],
+                ]
+                .map(|options| {
+                    let argv = [&["hfst-pmatch2fst"], options].concat();
+                    let args = Args::try_parse_from(argv).expect("the options parse");
+                    args.archive_format()
+                })
+            }
+            as_named(step())
+        }
     }
 }
 

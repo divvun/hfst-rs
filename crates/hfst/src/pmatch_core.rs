@@ -24,12 +24,13 @@ use std::collections::BTreeMap;
 use bytes::{Buf, Bytes};
 use tracing::warn;
 
+use crate::dhfst_tokeniser::TokeniserNet;
 use crate::hfst_data_types::Symbol;
 use crate::hfst_flag_diacritics::FdState;
 use crate::pmatch::archive::{Archive, Streamed};
 use crate::pmatch::{
-    PmatchAlphabet, PmatchContainer, PmatchTransducer, SpecialSymbol, nByte_grapheme,
-    nByte_grapheme_bytes,
+    OptimizedTables, PmatchAlphabet, PmatchContainer, PmatchTransducer, SpecialSymbol,
+    nByte_grapheme, nByte_grapheme_bytes,
 };
 use crate::transducer::{Encoder, NO_SYMBOL_NUMBER, SymbolNumber, SymbolNumberVector};
 
@@ -187,6 +188,8 @@ pub struct PmatchCore {
     /// load. `FdState::new` deep-copies the flag table, so every run state and
     /// every RTN frame clones this instead — a refcount bump on the table.
     pub(crate) flag_state_proto: FdState<SymbolNumber>,
+    /// Whether some arc reads each symbol, where the archive says.
+    read_symbols: Option<Vec<bool>>,
 }
 
 impl Default for PmatchCore {
@@ -209,6 +212,7 @@ impl PmatchCore {
             possible_first_symbols: Vec::new(),
             props: PmatchProperties::new(),
             flag_state_proto: FdState::new_default(),
+            read_symbols: None,
         }
     }
 
@@ -238,6 +242,12 @@ impl PmatchCore {
     // the TOP transducer followed by any UNCOMPOSE L/R nets and RTN sub-nets.
     fn from_archive(is: &mut dyn Archive) -> crate::error::Result<PmatchCore> {
         use crate::transducer::{TransducerAlphabet, TransducerHeader};
+        if is.fill_buf().is_ok_and(crate::dhfst_header::has_magic) {
+            let bytes = is
+                .rest()
+                .map_err(|e| crate::err!(Hfst, format!("the tokeniser cannot be read: {e}")))?;
+            return PmatchCore::from_tokeniser(&bytes);
+        }
         let mut c = PmatchCore::new();
         let mut properties = PmatchContainer::parse_hfst3_header(is)?;
         let transducer_name: String;
@@ -258,28 +268,7 @@ impl PmatchCore {
         }
         c.props.set_from_map(&properties);
         let header = TransducerHeader::read_from(is)?;
-        c.alphabet = PmatchAlphabet::new_from_stream(is, header.symbol_count(), &mut c)?;
-        // Every compiled pmatch TOP is wrapped in @PMATCH_ENTRY@/@PMATCH_EXIT@
-        // (`add_pmatch_delimiters`); those markers are what delimits a match, so
-        // an archive lacking them cannot report one however far the walk gets.
-        // Their absence means the stream is some other optimized-lookup
-        // transducer — a plain .hfstol analyser handed to `hfst tokenize`, say —
-        // and naming that beats matching nothing.
-        if c.alphabet.get_special(SpecialSymbol::entry) == NO_SYMBOL_NUMBER
-            || c.alphabet.get_special(SpecialSymbol::exit) == NO_SYMBOL_NUMBER
-        {
-            crate::bail!(
-                Hfst,
-                "not a pmatch archive: the transducer's alphabet carries no @PMATCH_ENTRY@/@PMATCH_EXIT@ markers (an optimized-lookup transducer that was not compiled by hfst-pmatch2fst?)"
-            );
-        }
-        c.orig_symbol_count = c.alphabet.get_orig_symbol_count();
-        c.symbol_count = c.alphabet.get_orig_symbol_count();
-        c.flag_state_proto = FdState::new(c.alphabet.get_fd_table());
-        c.encoder = Some(Encoder::new(
-            c.alphabet.get_symbol_table(),
-            c.orig_symbol_count,
-        ));
+        c.read_alphabet(is, header.symbol_count())?;
         if properties.contains_key("initial-symbols") {
             let initial = properties["initial-symbols"].clone();
             c.collect_first_symbols(&initial);
@@ -318,6 +307,83 @@ impl PmatchCore {
             }
         }
         Ok(c)
+    }
+
+    /// Reads the alphabet `is` holds next, and makes all that follows from it.
+    fn read_alphabet(
+        &mut self,
+        is: &mut dyn std::io::BufRead,
+        symbols: SymbolNumber,
+    ) -> crate::error::Result<()> {
+        self.alphabet = PmatchAlphabet::new_from_stream(is, symbols, self)?;
+        // Every compiled pmatch TOP is wrapped in @PMATCH_ENTRY@/@PMATCH_EXIT@
+        // (`add_pmatch_delimiters`); those markers are what delimits a match, so
+        // an archive lacking them cannot report one however far the walk gets.
+        // Their absence means the stream is some other optimized-lookup
+        // transducer — a plain .hfstol analyser handed to `hfst tokenize`, say —
+        // and naming that beats matching nothing.
+        if self.alphabet.get_special(SpecialSymbol::entry) == NO_SYMBOL_NUMBER
+            || self.alphabet.get_special(SpecialSymbol::exit) == NO_SYMBOL_NUMBER
+        {
+            crate::bail!(
+                Hfst,
+                "not a pmatch archive: the transducer's alphabet carries no @PMATCH_ENTRY@/@PMATCH_EXIT@ markers (an optimized-lookup transducer that was not compiled by hfst-pmatch2fst?)"
+            );
+        }
+        self.orig_symbol_count = self.alphabet.get_orig_symbol_count();
+        self.symbol_count = self.alphabet.get_orig_symbol_count();
+        self.flag_state_proto = FdState::new(self.alphabet.get_fd_table());
+        self.encoder = Some(Encoder::new(
+            self.alphabet.get_symbol_table(),
+            self.orig_symbol_count,
+        ));
+        Ok(())
+    }
+
+    // [spec:hfst:sem:dhfst.tokeniser-runtime]
+    /// Reads a DHFST tokeniser: the same core as from the archive it was
+    /// written from, but for where its nets find their arcs.
+    fn from_tokeniser(bytes: &Bytes) -> crate::error::Result<PmatchCore> {
+        let tokeniser = crate::dhfst_tokeniser::parse(bytes)?;
+        let mut c = PmatchCore::new();
+        let properties: BTreeMap<String, String> = tokeniser.properties.into_iter().collect();
+        c.props.set_from_map(&properties);
+        let mut names = tokeniser.symbols.join("\0");
+        names.push('\0');
+        let count = SymbolNumber::try_from(tokeniser.symbols.len())
+            .expect("the reader refuses more symbols than there are numbers");
+        c.read_alphabet(&mut names.as_bytes(), count)?;
+        if let Some(initial) = properties.get("initial-symbols") {
+            c.collect_first_symbols(initial);
+        }
+        for (k, (name, start)) in tokeniser.nets.into_iter().enumerate() {
+            let name = if k == 0 { "TOP".to_string() } else { name };
+            let net = TokeniserNet {
+                tables: tokeniser.tables.clone(),
+                start,
+            };
+            let net = PmatchTransducer::new_from_tokeniser(net, &c.alphabet, name.clone());
+            if k == 0 {
+                c.toplevel = Some(Box::new(net));
+            } else if !c.alphabet.has_rtn(&name) {
+                c.alphabet.add_rtn(Box::new(net), &name);
+            }
+        }
+        let [left, right] = tokeniser.uncompose.map(|net| {
+            net.map(|bytes| crate::transducer::Transducer::read_from(&mut bytes.reader()))
+                .transpose()
+        });
+        c.uncompose_left = left?.map(Box::new);
+        c.uncompose_right = right?.map(Box::new);
+        c.props.uncomposable = c.uncompose_left.is_some() || c.uncompose_right.is_some();
+        c.read_symbols = Some(tokeniser.read);
+        Ok(c)
+    }
+
+    /// Every net, the top level first.
+    pub(crate) fn nets(&self) -> impl Iterator<Item = &PmatchTransducer> {
+        (self.toplevel.as_deref().into_iter())
+            .chain(self.alphabet.rtns.iter().filter_map(|r| r.as_deref()))
     }
 
     // PmatchContainer(Transducer *t)
@@ -646,18 +712,11 @@ impl PmatchCore {
                         .any(|m| (*m as usize) < table_len && multichar[*m as usize])
                 })
         };
-        let nets = self
-            .toplevel
-            .as_deref()
-            .into_iter()
-            .chain(self.alphabet.rtns.iter().filter_map(|r| r.as_deref()));
-        for net in nets {
-            for transition in net.transition_table.iter() {
-                if readable_as_multichar(transition.get_input_symbol()) {
-                    return true;
-                }
-            }
+        if let Some(read) = &self.read_symbols {
+            return (0..read.len()).any(|s| read[s] && readable_as_multichar(s as SymbolNumber));
         }
-        false
+        (self.nets().filter_map(PmatchTransducer::optimized))
+            .flat_map(OptimizedTables::transitions)
+            .any(|transition| readable_as_multichar(transition.get_input_symbol()))
     }
 }

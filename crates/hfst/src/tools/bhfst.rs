@@ -237,6 +237,7 @@ fn validate_dhfst(origin: &str, bytes: &[u8], wanted: DhfstType) -> Result<(), B
     let loads = match wanted {
         DhfstType::ErrorModel => crate::dhfst::DhfstReader::parse(bytes).map(|_| ()),
         DhfstType::Acceptor => crate::dhfst_acceptor::AcceptorReader::parse(bytes).map(|_| ()),
+        DhfstType::Tokeniser => return fail!("a BHFST has no member for a tokeniser".to_string()),
     };
     loads.map_err(|e| {
         BhfstError::Message(format!(

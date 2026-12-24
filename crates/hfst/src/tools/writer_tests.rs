@@ -97,7 +97,7 @@ fn a_stream_is_written_transducer_by_transducer() {
     );
 }
 
-// [spec:hfst:sem:dhfst.fst2fst+2/test]
+// [spec:hfst:sem:dhfst.fst2fst+3/test]
 // [spec:hfst:req:embed.writers/test]
 // Either kind of DHFST file is written, checked, and reported on, and the
 // source name rides in its meta section.

@@ -9,7 +9,7 @@ use crate::transducer::{Transducer, WeightedTables};
 
 /// What a DHFST file holds, as `--dhfst-type` names it. The type is never
 /// guessed from the transducer.
-// [spec:hfst:def:dhfst.fst2fst+2]
+// [spec:hfst:def:dhfst.fst2fst+3]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DhfstKind {
     /// `--dhfst-type errmodel`: an error model, type 1.
@@ -64,7 +64,7 @@ fn not_weighted() -> crate::error::Error {
     )
 }
 
-// [spec:hfst:sem:dhfst.fst2fst+2]
+// [spec:hfst:sem:dhfst.fst2fst+3]
 // [spec:hfst:req:embed.tools-in-library]
 /// `t` as DHFST of the kind `options` ask for: converted to weighted
 /// optimized lookup as `-f olw` converts it, then encoded and checked by the

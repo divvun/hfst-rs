@@ -21,12 +21,13 @@ use web_time::Instant;
 
 use tracing::{debug, warn};
 
+use crate::dhfst_tokeniser::TokeniserNet;
 use crate::hfst_data_types::Symbol;
 use crate::hfst_flag_diacritics::FdState;
 use crate::pmatch::{
-    Capture, ContextChecking, LocalVariables, LocalVariablesStack, Location, LocationVector,
-    LocationVectorVector, PmatchTransducer, RtnCallStacks, RtnStackFrame, SpecialSymbol,
-    WeightedDoubleTapeVector, counter_comp,
+    ArcTables, Capture, ContextChecking, LocalVariables, LocalVariablesStack, Location,
+    LocationVector, LocationVectorVector, NetTables, OptimizedTables, PmatchTransducer,
+    RtnCallStacks, RtnStackFrame, SpecialSymbol, WeightedDoubleTapeVector, counter_comp,
 };
 use crate::pmatch_core::{PmatchCore, PmatchProperties};
 use crate::transducer::{

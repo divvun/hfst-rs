@@ -11,9 +11,10 @@ use super::*;
 /// costs a `&`.
 // [spec:hfst:def:pmatch.hfst-ol.pmatch-transducer]
 // [spec:hfst:req:lookup-run-state.pmatch-shared-core]
-pub(crate) struct PmatchWalk<'a> {
+pub(crate) struct PmatchWalk<'a, T> {
     core: &'a PmatchCore,
     net: &'a PmatchTransducer,
+    tables: &'a T,
     /// The owning symbol of `net` — the C++ 'this' pointer in our ownership
     /// scheme. The toplevel (name "TOP") has none, so NO_SYMBOL_NUMBER.
     symbol: SymbolNumber,
@@ -21,10 +22,10 @@ pub(crate) struct PmatchWalk<'a> {
 }
 
 #[allow(clippy::too_many_arguments)]
-impl<'a> PmatchWalk<'a> {
+impl<'a, T: ArcTables> PmatchWalk<'a, T> {
     /// Enter `net` with a pristine frame — what the C++ got by cloning the net
     /// out of its slot, whose stack was still the one its constructor built.
-    pub(super) fn entering(core: &'a PmatchCore, net: &'a PmatchTransducer) -> PmatchWalk<'a> {
+    pub(super) fn entering(core: &'a PmatchCore, net: &'a PmatchTransducer) -> PmatchWalk<'a, T> {
         PmatchWalk::resuming(
             core,
             net,
@@ -46,7 +47,7 @@ impl<'a> PmatchWalk<'a> {
         core: &'a PmatchCore,
         net: &'a PmatchTransducer,
         frame: LocalVariables,
-    ) -> PmatchWalk<'a> {
+    ) -> PmatchWalk<'a, T> {
         let symbol = if net.name == "TOP" {
             NO_SYMBOL_NUMBER
         } else {
@@ -58,6 +59,7 @@ impl<'a> PmatchWalk<'a> {
         PmatchWalk {
             core,
             net,
+            tables: T::of(net),
             symbol,
             local_stack: vec![frame],
         }
@@ -152,14 +154,11 @@ impl<'a> PmatchWalk<'a> {
         &mut self,
         input_pos: u32,
         tape_pos: u32,
-        i: TransitionTableIndex,
+        state: T::State,
         run: &mut PmatchContainer,
     ) {
-        let mut i = self.net.make_transition_table_index(i, 0);
-        while PmatchTransducer::is_good(i) {
-            let Some(arc) = self.net.transition_at(i) else {
-                return;
-            };
+        let mut arcs = self.tables.arcs(state, 0);
+        while let Some(arc) = self.tables.next(&mut arcs) {
             let input = arc.get_input_symbol();
             if input != 0
                 && !self.core.alphabet.is_flag_diacritic(input)
@@ -183,11 +182,11 @@ impl<'a> PmatchWalk<'a> {
                     // We've succeeded in a negative context, just back out
                     return;
                 } else if self.core.alphabet.is_flag_diacritic(input) {
-                    self.take_flag(input, input_pos, tape_pos, i, run);
+                    self.take_flag(input, input_pos, tape_pos, target, run);
                 } else if self.core.alphabet.has_rtn_sym(input) {
                     let caller = self.symbol;
                     let locals = self.frame().clone();
-                    PmatchWalk::entering(self.core, PmatchWalk::net_for(self.core, input))
+                    Self::entering(self.core, Self::net_for(self.core, input))
                         .rtn_call_in_context(input_pos, tape_pos, caller, target, locals, run);
                 } else {
                     // Don't alter tapes when checking context
@@ -251,7 +250,6 @@ impl<'a> PmatchWalk<'a> {
                             }
                             self.get_analyses(input_pos + span, tape_pos + span, target, run);
                         }
-                        i += 1;
                         run.set_weight(old_weight);
                         continue;
                     }
@@ -271,14 +269,14 @@ impl<'a> PmatchWalk<'a> {
                         run.captures.pop();
                     }
                 } else {
-                    self.check_context(input_pos, tape_pos, i, run);
+                    self.check_context(input_pos, tape_pos, target, run);
                 }
             } else if self.core.alphabet.is_flag_diacritic(input) {
-                self.take_flag(input, input_pos, tape_pos, i, run);
+                self.take_flag(input, input_pos, tape_pos, target, run);
             } else if self.core.alphabet.has_rtn_sym(input) {
                 let caller = self.symbol;
                 let caller_frame = self.frame().clone();
-                PmatchWalk::entering(self.core, PmatchWalk::net_for(self.core, input)).rtn_call(
+                Self::entering(self.core, Self::net_for(self.core, input)).rtn_call(
                     input_pos,
                     tape_pos,
                     caller,
@@ -287,7 +285,6 @@ impl<'a> PmatchWalk<'a> {
                     run,
                 );
             }
-            i += 1;
             run.set_weight(old_weight);
         }
     }
@@ -298,7 +295,7 @@ impl<'a> PmatchWalk<'a> {
         &mut self,
         input_pos: u32,
         tape_pos: u32,
-        i: TransitionTableIndex,
+        target: TransitionTableIndex,
         run: &mut PmatchContainer,
     ) {
         // The context placeholder remembers the position in the input before
@@ -315,7 +312,6 @@ impl<'a> PmatchWalk<'a> {
                 .expect("entry_stack populated during a left-context check")
                 .wrapping_sub(1);
         }
-        let target = self.net.transition_target(i);
         if ctx == ContextChecking::NLC || ctx == ContextChecking::NRC {
             run.checking_anew(|run| self.get_analyses(input_pos, tape_pos, target, run));
         } else {
@@ -346,7 +342,7 @@ impl<'a> PmatchWalk<'a> {
         input: SymbolNumber,
         input_pos: u32,
         tape_pos: u32,
-        i: TransitionTableIndex,
+        target: TransitionTableIndex,
         run: &mut PmatchContainer,
     ) {
         let mut old_global_values: Vec<i16> = Vec::new();
@@ -373,7 +369,6 @@ impl<'a> PmatchWalk<'a> {
             // flag diacritic allowed
             // generally we shouldn't care to write flags
             //                container->tape.write(tape_pos, input, output);
-            let target = self.net.transition_target(i);
             self.get_analyses(input_pos, tape_pos, target, run);
         }
         if self.core.alphabet.is_global_flag_sym(input) {
@@ -389,15 +384,12 @@ impl<'a> PmatchWalk<'a> {
         input: SymbolNumber,
         input_pos: u32,
         tape_pos: u32,
-        i: TransitionTableIndex,
+        state: T::State,
         run: &mut PmatchContainer,
     ) {
-        let mut i = self.net.make_transition_table_index(i, input);
+        let mut arcs = self.tables.arcs(state, input);
 
-        while PmatchTransducer::is_good(i) {
-            let Some(arc) = self.net.transition_at(i) else {
-                return;
-            };
+        while let Some(arc) = self.tables.next(&mut arcs) {
             let mut this_input = arc.get_input_symbol();
             let mut this_output = arc.get_output_symbol();
             let target = arc.get_target();
@@ -446,7 +438,6 @@ impl<'a> PmatchWalk<'a> {
             } else {
                 return;
             }
-            i += 1;
         }
     }
 
@@ -501,8 +492,9 @@ impl<'a> PmatchWalk<'a> {
                 None => {}
             }
         }
+        let state = self.tables.open(i);
         self.frame_mut().default_symbol_trap = true;
-        self.take_epsilons(input_pos, tape_pos, i + 1, run);
+        self.take_epsilons(input_pos, tape_pos, state, run);
         if self.frame().pending_passthrough {
             self.frame_mut().pending_passthrough = false;
             // A negative context failed (successfully)
@@ -510,12 +502,12 @@ impl<'a> PmatchWalk<'a> {
                 .core
                 .alphabet
                 .get_special(SpecialSymbol::Pmatch_passthrough);
-            self.take_transitions(passthrough, input_pos, tape_pos, i + 1, run);
+            self.take_transitions(passthrough, input_pos, tape_pos, state, run);
         }
         // Check for finality even if the input string hasn't ended
-        if self.net.is_final(i) {
+        if let Some(weight) = self.tables.final_weight(state) {
             let old_weight = run.get_weight();
-            run.increment_weight(self.net.get_weight(i));
+            run.increment_weight(weight);
             self.handle_final_state(input_pos, tape_pos, run);
             run.set_weight(old_weight);
         }
@@ -534,14 +526,14 @@ impl<'a> PmatchWalk<'a> {
             // At least one symbol list could allow this symbol
             let list = run.symbol_list(list_idx).clone();
             for it in list.iter() {
-                self.take_transitions(*it, input_pos, tape_pos, i + 1, run);
+                self.take_transitions(*it, input_pos, tape_pos, state, run);
             }
         }
         if self.core.alphabet.get_special(SpecialSymbol::UnicodeAlpha) != NO_SYMBOL_NUMBER
             && run.is_unicode_alpha(input)
         {
             let s = self.core.alphabet.get_special(SpecialSymbol::UnicodeAlpha);
-            self.take_transitions(s, input_pos, tape_pos, i + 1, run);
+            self.take_transitions(s, input_pos, tape_pos, state, run);
         }
         if self
             .core
@@ -554,7 +546,7 @@ impl<'a> PmatchWalk<'a> {
                 .core
                 .alphabet
                 .get_special(SpecialSymbol::UnicodeUpperAlpha);
-            self.take_transitions(s, input_pos, tape_pos, i + 1, run);
+            self.take_transitions(s, input_pos, tape_pos, state, run);
         }
         if self
             .core
@@ -567,7 +559,7 @@ impl<'a> PmatchWalk<'a> {
                 .core
                 .alphabet
                 .get_special(SpecialSymbol::UnicodeLowerAlpha);
-            self.take_transitions(s, input_pos, tape_pos, i + 1, run);
+            self.take_transitions(s, input_pos, tape_pos, state, run);
         }
         if self
             .core
@@ -580,27 +572,27 @@ impl<'a> PmatchWalk<'a> {
                 .core
                 .alphabet
                 .get_special(SpecialSymbol::UnicodeWhitespace);
-            self.take_transitions(s, input_pos, tape_pos, i + 1, run);
+            self.take_transitions(s, input_pos, tape_pos, state, run);
         }
 
         // The "normal" case where we have a regular input symbol
         if input < self.net.orig_symbol_count {
-            self.take_transitions(input, input_pos, tape_pos, i + 1, run);
+            self.take_transitions(input, input_pos, tape_pos, state, run);
         } else {
             if self.core.alphabet.get_identity_symbol() != NO_SYMBOL_NUMBER {
                 let s = self.core.alphabet.get_identity_symbol();
-                self.take_transitions(s, input_pos, tape_pos, i + 1, run);
+                self.take_transitions(s, input_pos, tape_pos, state, run);
             }
             if self.core.alphabet.get_unknown_symbol() != NO_SYMBOL_NUMBER {
                 let s = self.core.alphabet.get_unknown_symbol();
-                self.take_transitions(s, input_pos, tape_pos, i + 1, run);
+                self.take_transitions(s, input_pos, tape_pos, state, run);
             }
         }
         if self.core.alphabet.get_default_symbol() != NO_SYMBOL_NUMBER
             && self.frame().default_symbol_trap
         {
             let s = self.core.alphabet.get_default_symbol();
-            self.take_transitions(s, input_pos, tape_pos, i + 1, run);
+            self.take_transitions(s, input_pos, tape_pos, state, run);
         }
         if let Some(visit) = visit {
             run.leave_situation(visit, self.frame().default_symbol_trap);
@@ -707,7 +699,7 @@ impl<'a> PmatchWalk<'a> {
         // [DIVERGENCE hfst/hfst#399] Fresh epsilon-cycle memo per top-level
         // match attempt (see PmatchContainer::epsilon_path).
         run.epsilon_path.clear();
-        self.get_analyses(input_pos, tape_pos, 0, run);
+        self.get_analyses(input_pos, tape_pos, self.tables.start(), run);
     }
 
     // [spec:hfst:def:pmatch.hfst-ol.pmatch-transducer.rtn-call-fn]
@@ -730,7 +722,7 @@ impl<'a> PmatchWalk<'a> {
         new_top.context_placeholder = 0;
         new_top.default_symbol_trap = false;
         self.local_stack.push(new_top);
-        self.get_analyses(input_pos, tape_pos, 0, run);
+        self.get_analyses(input_pos, tape_pos, self.tables.start(), run);
         self.local_stack.pop();
         run.decrease_stack_depth()
             .expect("pmatch stack-depth invariant: decrease is balanced with a prior increase");
@@ -755,7 +747,7 @@ impl<'a> PmatchWalk<'a> {
         let mut new_top = locals;
         new_top.flag_state = self.core.flag_state_proto.clone();
         self.local_stack.push(new_top);
-        self.get_analyses(input_pos, tape_pos, 0, run);
+        self.get_analyses(input_pos, tape_pos, self.tables.start(), run);
         self.local_stack.pop();
         run.decrease_stack_depth()
             .expect("pmatch stack-depth invariant: decrease is balanced with a prior increase");
@@ -784,7 +776,7 @@ impl<'a> PmatchWalk<'a> {
             let core = self.core;
             let rtn_target = run.get_latest_rtn_caller();
             let caller_frame = run.get_latest_caller_frame();
-            PmatchWalk::resuming(core, PmatchWalk::net_for(core, rtn_target), caller_frame)
+            Self::resuming(core, Self::net_for(core, rtn_target), caller_frame)
                 .rtn_return(input_pos, tape_pos, run);
         } else if run.is_in_locate_mode() {
             run.grab_location(input_pos, tape_pos);

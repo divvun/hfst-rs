@@ -128,6 +128,10 @@ what `hfst tokenise` prints, in `segment`, `space-separated`, `xerox`, `cg`,
 `finnpos`, `giella-cg`, `conllu` or `visl` format. It also takes
 `printWeights`, `hackUncompose`, `newline`, `keepNewline` and `superblanks`.
 
+`readTokeniser` reads a DHFST tokeniser too, which finds the same tokens and is
+much smaller: `hfst pmatch2fst -f dhfst` writes one, and `hfst fst2fst -f dhfst
+--dhfst-type tokeniser` makes one of a `.pmhfst` file.
+
 ## DHFST
 
 ```js

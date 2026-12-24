@@ -18,12 +18,13 @@ use std::collections::BTreeMap;
 use icu::segmenter::GraphemeClusterSegmenter;
 
 use self::archive::EntryTable;
+use crate::dhfst_tokeniser::TokeniserNet;
 use crate::hfst_flag_diacritics::{FdState, FdTable};
 use crate::pmatch_core::PmatchCore;
 use crate::transducer::{
-    NO_COUNTER, NO_SYMBOL_NUMBER, NO_TABLE_INDEX, SymbolNumber, SymbolNumberVector,
-    TRANSITION_TARGET_TABLE_START, TransducerAlphabet, TransitionTableIndex, TransitionW,
-    TransitionWIndex, Weight, WeightedDoubleTape,
+    NO_COUNTER, NO_SYMBOL_NUMBER, SymbolNumber, SymbolNumberVector, TRANSITION_TARGET_TABLE_START,
+    TransducerAlphabet, TransitionTableIndex, TransitionW, TransitionWIndex, Weight,
+    WeightedDoubleTape,
 };
 
 pub use crate::pmatch_state::PmatchContainer;
@@ -257,11 +258,40 @@ impl ContextMatchedTrap {
 // [spec:hfst:req:lookup-run-state.pmatch-shared-core]
 pub struct PmatchTransducer {
     pub(crate) name: String,
-    pub(crate) transition_table: EntryTable<TransitionW>,
-    pub(crate) index_table: EntryTable<TransitionWIndex>,
+    pub(crate) tables: NetTables,
     pub(crate) orig_symbol_count: SymbolNumber,
     // NOTE: no 'alphabet' and no 'core' back-references; the engine methods
     // receive the core and the run state as parameters.
+}
+
+/// What a net's states and arcs are read from. The nets of an archive are
+/// all of one kind.
+pub(crate) enum NetTables {
+    Optimized(OptimizedTables),
+    Tokeniser(TokeniserNet),
+}
+
+/// Tables a match can walk. A state is a number whose meaning is theirs.
+pub(crate) trait ArcTables: Sized {
+    /// A state, ready to be asked for its arcs.
+    type State: Copy;
+    /// The arcs of a state on one symbol, as far as they are not walked yet.
+    type Arcs;
+
+    /// The tables of `net`, a net of an archive with tables of this kind.
+    fn of(net: &PmatchTransducer) -> &Self;
+    fn start(&self) -> TransitionTableIndex;
+    fn open(&self, state: TransitionTableIndex) -> Self::State;
+    fn final_weight(&self, state: Self::State) -> Option<Weight>;
+    /// The arcs of a state on `input`, or those that read nothing for 0, in
+    /// the order a match tries them. Any after them are on another symbol.
+    fn arcs(&self, state: Self::State, input: SymbolNumber) -> Self::Arcs;
+    fn next(&self, arcs: &mut Self::Arcs) -> Option<TransitionW>;
+}
+
+pub(crate) struct OptimizedTables {
+    transition_table: EntryTable<TransitionW>,
+    index_table: EntryTable<TransitionWIndex>,
 }
 
 // [spec:hfst:def:pmatch.hfst-ol.pmatch-transducer.context-checking]

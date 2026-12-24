@@ -99,7 +99,7 @@ fn txt2fst(att: &Path, out: &Path) {
 }
 
 // [spec:hfst:sem:dhfst.acceptor-write/test]
-// [spec:hfst:def:dhfst.fst2fst+2/test]
+// [spec:hfst:def:dhfst.fst2fst+3/test]
 // [spec:hfst:sem:dhfst.acceptor-layout/test]
 // [spec:hfst:sem:dhfst.acceptor-distance/test]
 #[test]
@@ -117,7 +117,7 @@ fn writes_what_dhfst_tools_acceptor_writes() {
     }
 }
 
-// [spec:hfst:sem:dhfst.fst2fst+2/test]
+// [spec:hfst:sem:dhfst.fst2fst+3/test]
 // [spec:hfst:sem:dhfst.acceptor-meta/test]
 #[test]
 fn converts_other_formats_as_olw_does_and_reports() {
@@ -154,7 +154,7 @@ fn converts_other_formats_as_olw_does_and_reports() {
     assert!(reader.meta().is_some_and(|m| m.contains("\"source\":\"\"")));
 }
 
-// [spec:hfst:sem:dhfst.fst2fst+2/test]
+// [spec:hfst:sem:dhfst.fst2fst+3/test]
 // [spec:hfst:sem:dhfst.acceptor-source/test]
 #[test]
 fn refuses_a_transducer_and_writes_nothing() {

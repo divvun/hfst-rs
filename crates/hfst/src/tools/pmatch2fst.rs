@@ -5,9 +5,12 @@ use std::collections::HashMap;
 
 use hfst_openfst::StdVectorFst;
 
+use crate::dhfst_tokeniser_writer::{TokeniserOptions, WrittenTokeniser};
 use crate::hfst_output_stream::HfstOutputStream;
 use crate::hfst_transducer::HfstTransducer;
-use crate::pmatch_compiler::{PmatchCompiler, build_archive_harmonizer, write_archive};
+use crate::pmatch_compiler::{
+    PmatchCompiler, build_archive_harmonizer, write_archive, write_tokeniser,
+};
 
 /// The definitions of a pmatch script, each under its name. A script
 /// compiles at tropical, as the tool's did.
@@ -101,4 +104,19 @@ pub fn write_ruleset(
         Ok(false) => Err(ArchiveError::Empty),
         Err(e) => Err(ArchiveError::Write(e)),
     }
+}
+
+// [spec:hfst:sem:dhfst.pmatch2fst]
+// [spec:hfst:req:embed.tools-in-library]
+/// The archive of `definitions` as a DHFST tokeniser, with `verbose` steps
+/// written to `progress`.
+pub fn tokeniser_ruleset(
+    definitions: &mut Definitions,
+    options: &TokeniserOptions,
+    verbose: bool,
+    progress: &mut dyn std::io::Write,
+) -> Result<WrittenTokeniser, ArchiveError> {
+    write_tokeniser(definitions, options, verbose, progress)
+        .map_err(ArchiveError::Write)?
+        .ok_or(ArchiveError::Empty)
 }

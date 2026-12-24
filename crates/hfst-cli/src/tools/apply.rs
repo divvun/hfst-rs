@@ -1236,13 +1236,22 @@ pub mod tokenize {
         // ruleset, we want to know whether the first transducer is named TOP. To
         // do this, rather than load the whole thing into a HfstTransducer, we read
         // just the header variables with parse_hfst3_header, then rewind.
-        let first_header_attributes = {
+        // A DHFST tokeniser has no such header, and is always a pmatch archive.
+        let is_archive = {
+            use std::io::BufRead;
             let mut hdr_stream = std::io::BufReader::new(&mut file);
-            match PmatchContainer::parse_hfst3_header(&mut hdr_stream) {
-                Ok(h) => h,
-                Err(e) => {
-                    eprintln!("hfst-tokenize: {e}");
-                    return Err(1);
+            if hdr_stream
+                .fill_buf()
+                .is_ok_and(hfst::dhfst_header::has_magic)
+            {
+                true
+            } else {
+                match PmatchContainer::parse_hfst3_header(&mut hdr_stream) {
+                    Ok(h) => h.get("name").is_some_and(|name| name == "TOP"),
+                    Err(e) => {
+                        eprintln!("hfst-tokenize: {e}");
+                        return Err(1);
+                    }
                 }
             }
         };
@@ -1266,7 +1275,7 @@ pub mod tokenize {
             verbose: common.verbose,
         };
         let mut msg = common.message_writer();
-        if first_header_attributes.get("name").map(|s| s.as_str()) != Some("TOP") {
+        if !is_archive {
             verbose_print(&common, "No TOP automaton found, using naive tokeniser?\n");
             let mut is = match HfstInputStream::new_filename(&tokenizer_filename) {
                 Ok(s) => s,

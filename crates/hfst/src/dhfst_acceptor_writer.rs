@@ -19,11 +19,9 @@
 
 use std::collections::HashMap;
 
-use crate::dhfst_acceptor::{
-    AcceptorReader, FINL_STATES, FLAG_TROPICAL, HEADER_LEN, PADDING, SECTION_ENTRY_LEN, tag,
-};
+use crate::dhfst_acceptor::{AcceptorReader, FINL_STATES, PADDING, tag};
 pub use crate::dhfst_acceptor_source::{AcceptorSource, Transition};
-use crate::dhfst_header::DhfstType;
+use crate::dhfst_header::{DhfstType, assemble};
 use crate::dhfst_writer::{WRITER, in_chunks, symbols_section, verification, worker_threads};
 
 fn unsupported(detail: impl std::fmt::Display) -> crate::error::Error {
@@ -515,12 +513,6 @@ fn push_records(out: &mut Vec<u8>, records: &[u64], bytes: usize) {
     }
 }
 
-fn pad8(out: &mut Vec<u8>) {
-    while !out.len().is_multiple_of(8) {
-        out.push(0);
-    }
-}
-
 /// `CHCK`: `u32 n_slots; u32 n_ids; u16 label_max; u8 check_bytes; u8
 /// 0[5]`, then each plane of check bytes and its padding.
 fn check_section(table: &Table, n_ids: u32, label_max: u16, check_bytes: usize) -> Vec<u8> {
@@ -632,30 +624,6 @@ fn meta_section(written: &WrittenAcceptor, source_name: &str) -> crate::error::R
     .into_bytes())
 }
 
-/// The whole file: the eight-byte prefix, the header flags, the section
-/// table and the sections, each at a multiple of 8.
-// [spec:hfst:sem:dhfst.acceptor-layout]
-fn assemble(sections: &[([u8; 4], Vec<u8>)]) -> Vec<u8> {
-    let mut out = Vec::new();
-    out.extend_from_slice(&DhfstType::Acceptor.prefix());
-    out.extend_from_slice(&FLAG_TROPICAL.to_le_bytes());
-    out.extend_from_slice(&(sections.len() as u32).to_le_bytes());
-    out.extend_from_slice(&0u64.to_le_bytes());
-    debug_assert_eq!(out.len(), HEADER_LEN);
-    let table = out.len();
-    out.resize(table + SECTION_ENTRY_LEN * sections.len(), 0);
-    for (i, (section_tag, body)) in sections.iter().enumerate() {
-        pad8(&mut out);
-        let at = table + SECTION_ENTRY_LEN * i;
-        let offset = out.len() as u64;
-        out[at..at + 4].copy_from_slice(section_tag);
-        out[at + 8..at + 16].copy_from_slice(&offset.to_le_bytes());
-        out[at + 16..at + 24].copy_from_slice(&(body.len() as u64).to_le_bytes());
-        out.extend_from_slice(body);
-    }
-    out
-}
-
 /// Write the acceptor `source` as DHFST type 2, read the bytes back and
 /// check them against the source.
 // [spec:hfst:def:dhfst.acceptor-write]
@@ -757,7 +725,7 @@ pub fn write(
         sections.push((tag::DIST, float_section(&distances)));
     }
     sections.push((tag::META, meta_section(&written, &options.source_name)?));
-    written.bytes = assemble(&sections);
+    written.bytes = assemble(DhfstType::Acceptor, &sections);
 
     let reader = AcceptorReader::parse(&written.bytes)
         .map_err(|e| verification(format!("the written bytes do not load: {e}")))?;

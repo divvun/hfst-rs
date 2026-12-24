@@ -1,6 +1,7 @@
-# back-ends/dhfst — DHFST error-model and acceptor writers (Rust, target-only, novel)
+# back-ends/dhfst — DHFST error models, acceptors and tokenisers (Rust, target-only, novel)
 
-DHFST is divvunspell's family of speller transducer formats. A DHFST error
+DHFST is divvunspell's family of speller transducer formats, and hfst's
+format for tokenisers. A DHFST error
 model (type 1) stores at most one default arc per kind in a state and may
 borrow the rest of a state's row from a fallback state, so an error model
 shrinks by one to two orders of magnitude. A DHFST acceptor (type 2) keeps
@@ -15,29 +16,36 @@ acceptor`. hfst writes plain error models (type 1) and acceptors (type 2),
 both version 1. It never reads DHFST as a transducer, so DHFST is an output
 mode of `hfst-fst2fst`, not an implementation type.
 
+A DHFST tokeniser (type 3) is a whole pmatch archive. hfst both writes it and
+runs it, and divvunspell has no part in it. An analyser with patterns such as
+"any letters" gives most of its states the same hundred or so arcs, and a
+tokeniser holds the analyser several times over: Finnish's and Nynorsk's
+optimized lookup came to 1.3 and 2.5 GiB. The states of a DHFST tokeniser
+borrow such arcs from rows they share, which leaves 35 and 39 MiB.
+
 ## The format
 
-> [spec:hfst:def:dhfst.header+2]
+> [spec:hfst:def:dhfst.header+3]
 > A DHFST file starts with the five bytes `DHFST`, a `u8` type, a `u8`
-> format version and a reserved zero byte. Type 1 is an error model and type
-> 2 an acceptor; every other type is reserved. The version is 1 for both
-> types. An error model's 24-byte header then holds `u32` flags (bit 0
+> format version and a reserved zero byte. Type 1 is an error model, type 2
+> an acceptor and type 3 a tokeniser; every other type is reserved. The
+> version is 1 for every type. An error model's 24-byte header then holds `u32` flags (bit 0
 > tropical `f32` weights, bit 1 fallback rows used, bit 2 default records
 > used, bit 3 a `RULE` section), the `u32` section count, the `u32` longest
-> fallback chain, and a reserved zero `u32`. An acceptor's 24-byte header
-> holds `u32` flags (bit 0 tropical `f32` weights), the `u32` section count
+> fallback chain, and a reserved zero `u32`. The 24-byte header
+> of an acceptor or a tokeniser holds `u32` flags (bit 0 tropical `f32` weights), the `u32` section count
 > and eight reserved zero bytes. Every field is little-endian.
 
-> [spec:hfst:sem:dhfst.header+2]
+> [spec:hfst:sem:dhfst.header+3]
 > A file is told to be DHFST by its first five bytes. A reader refuses a
 > type it does not know, naming the number, a version it does not read, and
 > a reserved byte that is not zero. Each reader refuses a file of the other
 > type, saying what the file holds instead. The error-model reader then
 > refuses any flag it does not know, a file without the tropical flag, and a
-> file with a `RULE` section; the acceptor reader refuses any flag but the
-> tropical one, a file without it, and reserved header bytes that are not
-> zero. The error-model writer writes type 1 and the acceptor writer type 2,
-> both version 1.
+> file with a `RULE` section; the acceptor and tokeniser readers refuse any
+> flag but the tropical one, a file without it, and reserved header bytes
+> that are not zero. The error-model writer writes type 1, the acceptor
+> writer type 2 and the tokeniser writer type 3, all version 1.
 
 > [spec:hfst:def:dhfst.layout]
 > After the header comes a table of 24-byte section records (tag, zero `u32`
@@ -210,6 +218,120 @@ mode of `hfst-fst2fst`, not an implementation type.
 > written, and `source` and `writer` are as in an error model's `meta`.
 > Strings are escaped as `serde_json` escapes them.
 
+## Tokenisers
+
+What a match asks of a state is one thing: its arcs on one input symbol, in
+the order it is to try them, or those that read nothing. An error model's
+default records and per-pair fallbacks do not answer that: a pair's arcs could
+come from the state, a default or a fallback, and nothing would say in what
+order to try them. So a tokeniser stores, borrows and blocks whole answers. It
+keeps from the error model the fallback, one step deep, and the blocker.
+
+> [spec:hfst:def:dhfst.tokeniser-layout]
+> A tokeniser has the section table of the other types, and the sections
+> below, in this order. An entry is a `u32` that stands for the arcs of a
+> state on one symbol: `0xFFFFFFFF` for none; with its top bit set, one arc
+> of weight 0 whose output is its input, to the state the other bits number;
+> else, below `n_single`, one arc of `ARCS`, and from there on, a group of
+> `GRPS`. `SYMS` is as in an error model. `PROP` is the archive's properties,
+> names and values in turn, each ending with a NUL. `NETS` is `u32 n; u32
+> starts[n]` and the `n` names, each ending with a NUL. `READ` is a bit for
+> each symbol, the lowest of each byte first. `STAT` is `u32 n; u32 0; { u16
+> kind; u16 count; u32 value }[n]`: a kind below `0xFFFE` is the only symbol
+> of a state that is not final, and `value` its entry; else `value` is a
+> position in `OWNS`, and `0xFFFE` says the state is final. `OWNS` is `u32 n;
+> u32 0; u32 words[n]`, and at a state's position are `u32 row`
+> (`0xFFFFFFFF` for none), `f32 final_weight` if it is final, `u16
+> symbols[count]`, a zero `u16` if `count` is odd, and `u32
+> entries[count]`. `ROWS` is `u32 n; u32 n_columns; u16 columns[n_symbols]`
+> (`0xFFFF` for none), a zero `u16` if `n_symbols` is odd, and `u32
+> entries[n * n_columns]`, row by row. `ARCS` is `u32 n; u32 n_single; { u16
+> input; u16 output; u32 target; f32 weight }[n]`. `GRPS` is `u32 n; u32 0; {
+> u32 first; u32 count }[n]`, runs of arcs in `ARCS`. The optional `UNCL` and
+> `UNCR` are the nets `UNCOMPOSE LEFT` and `UNCOMPOSE RIGHT`, each as an
+> archive holds it after its HFST3 header. `meta` is ancillary.
+
+> [spec:hfst:sem:dhfst.tokeniser-layout]
+> The states of every net are in the one `STAT`, and arcs that several states
+> have are in `ARCS` once. A state's symbols are in ascending order. Symbol 0
+> stands for its arcs that read nothing: those on epsilon, on flag diacritics
+> and on calls of nets. Arcs are never split between entries or merged, and
+> those of a group stand in the order a match tries them. The first net is
+> the top level. `READ` has the bit of each symbol that some arc of the
+> source has as its input. `ROWS` has a column for each symbol some row has
+> arcs on. Single arcs and groups are numbered as the states first have them.
+
+> [spec:hfst:def:dhfst.tokeniser-reader]
+> `dhfst_tokeniser::parse(bytes)` validates a whole tokeniser, and its tables
+> answer a state's final weight and its arcs on a symbol.
+
+> [spec:hfst:sem:dhfst.tokeniser-reader]
+> A state's arcs on a symbol are what its own entry for the symbol stands
+> for, if it has one, `0xFFFFFFFF` meaning none; else what its row's entry
+> stands for, if it has a row and the symbol a column; else none. Rows
+> borrow from no rows. Parsing checks every section extent, that every
+> state's symbols exist and ascend, and that every start, row, column, entry,
+> group, symbol and target is one the file has. A file that fails any check
+> is refused, and one that passes answers for each of its states on any
+> symbol number.
+
+> [spec:hfst:sem:dhfst.tokeniser-runtime]
+> Whatever loads a pmatch archive, from a stream or from bytes held in place,
+> loads a DHFST tokeniser, told by its first five bytes. Every match over it,
+> and every setting it loads with, is that of the archive it was written
+> from. Its tables are read in place, as an archive's are
+> (`table-residency.in-place`), and are never turned into the archive's.
+
+> [spec:hfst:def:dhfst.tokeniser-source]
+> A tokeniser is written from an archive in optimized lookup:
+> `write_archive(bytes)` takes one as a file holds it, and
+> `pmatch_compiler::write_tokeniser` one as it is compiled.
+
+> [spec:hfst:sem:dhfst.tokeniser-source]
+> A state is read as a match reads it. Its arcs that read nothing are those
+> from where index entry 0 points, or from its head if it has no place in the
+> index table, up to the first that is on none of epsilon, a flag diacritic
+> or the call of a net in the archive; its arcs on another symbol are those
+> from where that symbol's index entry points, or from its head, up to the
+> first that is on another. States are numbered from each net's start, depth
+> first, the nets in their order. An archive that is DHFST already is
+> refused, and so is one with more than `0xFFFE` symbols, `2^31 - 1` states
+> or `2^30` different arcs or groups.
+
+> [spec:hfst:sem:dhfst.tokeniser-rows]
+> Which rows there are, and which states borrow from them, changes the size
+> of a file and nothing else. A state with fewer than 8 entries borrows from
+> none. A row has an entry on a symbol when more than half of its states have
+> that entry, and it is there only if it takes fewer bytes than it saves. The
+> choice depends on the source alone.
+
+> [spec:hfst:def:dhfst.tokeniser-write]
+> The writer's options are the worker thread count and the source name for
+> `meta`, and with the bytes it answers how many states, entries, rows and
+> borrowing states there are, and how many answers it checked.
+
+> [spec:hfst:sem:dhfst.tokeniser-write]
+> The same archive gives the same bytes, whether it is read from a file or
+> compiled, but for `meta`, and whatever the thread count. Beside its source
+> and the bytes it writes, the writer keeps 6 bytes for each entry and an
+> amount in proportion to the states and the different arcs.
+
+> [spec:hfst:sem:dhfst.tokeniser-self-check]
+> Nothing is written unless the bytes, parsed by the reader, answer as the
+> source does for every state: its final weight, and for symbol 0, every
+> symbol an arc has to be read on and one past the alphabet, the same arcs
+> in the same order, with weights compared bit for bit.
+
+> [spec:hfst:def:dhfst.tokeniser-meta]
+> A tokeniser's `meta` section is one line of JSON with the keys
+> `borrowing_states`, `entries`, `rows`, `source`, `states` and `writer`, in
+> that order.
+
+> [spec:hfst:sem:dhfst.tokeniser-meta]
+> `states`, `entries` and `rows` count those written, `borrowing_states` the
+> states with a row, and `source` and `writer` are as in an error model's
+> `meta`. Strings are escaped as `serde_json` escapes them.
+
 ## Writing
 
 > [spec:hfst:def:dhfst.source-model]
@@ -269,13 +391,15 @@ mode of `hfst-fst2fst`, not an implementation type.
 
 ## Tools
 
-> [spec:hfst:def:dhfst.fst2fst+2]
+> [spec:hfst:def:dhfst.fst2fst+3]
 > `hfst-fst2fst -f dhfst --dhfst-type errmodel [--max-fallback-depth N |
 > --unbounded-fallback]` writes the input transducer as a DHFST error model,
-> and `hfst-fst2fst -f dhfst --dhfst-type acceptor` as a DHFST acceptor.
+> `hfst-fst2fst -f dhfst --dhfst-type acceptor` as a DHFST acceptor, and
+> `hfst-fst2fst -f dhfst --dhfst-type tokeniser` the input pmatch archive as
+> a DHFST tokeniser.
 
-> [spec:hfst:sem:dhfst.fst2fst+2]
-> The transducer is first converted exactly as `-f olw` converts it (`-Q`
+> [spec:hfst:sem:dhfst.fst2fst+3]
+> For an error model or acceptor, the transducer is first converted exactly as `-f olw` converts it (`-Q`
 > included), so `hfst-fst2fst -f dhfst --dhfst-type errmodel -i X` writes
 > what `dhfst-tools write` writes, and `--dhfst-type acceptor` what
 > `dhfst-tools acceptor` writes, from the output of `hfst-fst2fst -f olw -i
@@ -285,6 +409,19 @@ mode of `hfst-fst2fst`, not an implementation type.
 > standard output, is created only once the self-check has passed. `-v`
 > prints the writer's report. The depth options are refused without
 > `--dhfst-type errmodel` and together, and `-b` is refused with `-f dhfst`.
+> A tokeniser is written from the archive's own tables: it may hold any
+> number of nets, and `-Q` is refused.
+
+> [spec:hfst:def:dhfst.pmatch2fst]
+> `hfst-pmatch2fst -f dhfst` writes the archive as a DHFST tokeniser, and
+> `-f optimized-lookup-weighted` or no `-f` as it always has.
+
+> [spec:hfst:sem:dhfst.pmatch2fst]
+> The nets are compiled and converted exactly as for the archive in
+> optimized lookup, so but for `meta` the bytes are those `hfst-fst2fst -f
+> dhfst --dhfst-type tokeniser` writes from it. The output is created only
+> once the self-check has passed, and `-v` prints the writer's report. Any
+> other format is refused.
 
 > [spec:hfst:def:dhfst.bhfst-member+2]
 > In a BHFST archive a DHFST error model is the single member

@@ -28,13 +28,11 @@ use std::borrow::Cow;
 
 use crate::dhfst::{corrupt, parse_symbols, u16_at, u32_at, u64_at};
 use crate::dhfst_acceptor_lookup::LexiconAlphabet;
-use crate::dhfst_header::{DhfstType, read_type, wrong_type};
+use crate::dhfst_header::{DhfstType, parse_sections};
 use crate::dhfst_source::flag_name;
 
-/// Bytes before the section table.
-pub const HEADER_LEN: usize = 24;
-/// Bytes per section table record.
-pub const SECTION_ENTRY_LEN: usize = 24;
+pub use crate::dhfst_header::{FLAG_TROPICAL, HEADER_LEN, SECTION_ENTRY_LEN};
+
 /// Zero bytes after every array, so that 8 bytes may be read at any element.
 pub const PADDING: usize = 8;
 /// State numbers per `FINL` entry.
@@ -45,8 +43,6 @@ pub const FINL_ENTRY_LEN: usize = 12;
 pub const CHCK_HEAD_LEN: usize = 16;
 /// Bytes of the `SLOT` and `LIST` heads.
 pub const RECORD_HEAD_LEN: usize = 8;
-/// Header flag: weights are tropical `f32`.
-pub const FLAG_TROPICAL: u32 = 1 << 0;
 
 /// Section tags. An upper-case tag is critical, a lower-case one ancillary.
 // [spec:hfst:def:dhfst.acceptor-layout]
@@ -197,7 +193,7 @@ impl AcceptorReader<'static> {
 impl Parsed {
     /// What [`AcceptorReader::parse`] validates and reads of `bytes`.
     fn from_bytes(bytes: &[u8]) -> crate::error::Result<Parsed> {
-        let sections = parse_sections(bytes)?;
+        let sections = parse_sections(bytes, DhfstType::Acceptor, &KNOWN)?;
         let find = |wanted: [u8; 4]| {
             sections
                 .iter()
@@ -464,65 +460,6 @@ fn free_symbols(names: &[String]) -> crate::error::Result<Vec<bool>> {
                 .map_err(|_| corrupt(format!("symbol {s} has an unknown flag operator")))
         })
         .collect()
-}
-
-/// The header and section table: a type-2 file, its flags known and
-/// tropical, its reserved bytes zero, every section at a multiple of 8 past
-/// the table and inside the file with zero flags, no tag twice, and no
-/// critical tag this reader does not know.
-// [spec:hfst:sem:dhfst.header+2]
-fn parse_sections(b: &[u8]) -> crate::error::Result<Vec<([u8; 4], usize, usize)>> {
-    let kind = read_type(b)?;
-    if kind != DhfstType::Acceptor {
-        return Err(wrong_type(kind, DhfstType::Acceptor));
-    }
-    if b.len() < HEADER_LEN {
-        return Err(corrupt("the header is truncated"));
-    }
-    let flags = u32_at(b, 8);
-    if u64_at(b, 16) != 0 {
-        return Err(corrupt("reserved header fields are not zero"));
-    }
-    if flags & !FLAG_TROPICAL != 0 {
-        return Err(corrupt(format!("unknown header flags {flags:#x}")));
-    }
-    if flags & FLAG_TROPICAL == 0 {
-        return Err(corrupt("weights are not declared tropical f32"));
-    }
-    let n_sections = u32_at(b, 12) as usize;
-    let table_end = n_sections
-        .checked_mul(SECTION_ENTRY_LEN)
-        .and_then(|n| n.checked_add(HEADER_LEN))
-        .filter(|end| *end <= b.len())
-        .ok_or_else(|| corrupt("the section table runs past the end of the file"))?;
-    let mut sections: Vec<([u8; 4], usize, usize)> = Vec::with_capacity(n_sections);
-    for s in 0..n_sections {
-        let at = HEADER_LEN + SECTION_ENTRY_LEN * s;
-        let tag = [b[at], b[at + 1], b[at + 2], b[at + 3]];
-        let name = String::from_utf8_lossy(&tag).into_owned();
-        let end = u64_at(b, at + 8).checked_add(u64_at(b, at + 16));
-        let (Ok(offset), Some(Ok(end))) =
-            (usize::try_from(u64_at(b, at + 8)), end.map(usize::try_from))
-        else {
-            return Err(corrupt("a section extent overflows"));
-        };
-        if offset % 8 != 0 || offset < table_end || end > b.len() || u32_at(b, at + 4) != 0 {
-            return Err(corrupt(format!(
-                "section {name} at {offset}..{end} is misplaced in a {} byte file",
-                b.len()
-            )));
-        }
-        if sections.iter().any(|(t, _, _)| *t == tag) {
-            return Err(corrupt(format!("section {name} appears twice")));
-        }
-        if tag[0].is_ascii_uppercase() && !KNOWN.contains(&tag) {
-            return Err(corrupt(format!(
-                "critical section {name} is not known to this reader"
-            )));
-        }
-        sections.push((tag, offset, end));
-    }
-    Ok(sections)
 }
 
 /// Whether `count` items of `size` bytes, then the padding, fit between
@@ -846,8 +783,8 @@ mod tests {
 
     // [spec:hfst:def:dhfst.acceptor-reader/test]
     // [spec:hfst:sem:dhfst.acceptor-reader/test]
-    // [spec:hfst:def:dhfst.header+2/test]
-    // [spec:hfst:sem:dhfst.header+2/test]
+    // [spec:hfst:def:dhfst.header+3/test]
+    // [spec:hfst:sem:dhfst.header+3/test]
     #[test]
     fn refuses_other_types_and_bad_headers() {
         let bytes = written(&lexicon(LEXICON), 1).bytes;

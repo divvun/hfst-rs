@@ -688,6 +688,52 @@ pub fn write_archive<B: AlgebraBackend>(
     verbose: bool,
     msg: &mut dyn std::io::Write,
 ) -> crate::error::Result<bool> {
+    for_each_member(definitions, verbose, msg, |member| {
+        let mut output = HfstTransducer::wrap(member.net);
+        output.set_name(&member.name);
+        for (k, v) in member.properties.iter() {
+            output.set_property(k, v);
+        }
+        outstream.write(&output).map(|_| ())
+    })
+}
+
+/// Write a compiled ruleset as a DHFST tokeniser, which holds what the archive
+/// of ['write_archive'] does. None when the ruleset is empty.
+// [spec:hfst:sem:dhfst.tokeniser-source]
+pub fn write_tokeniser<B: AlgebraBackend>(
+    definitions: &mut HashMap<String, HfstTransducer<B>>,
+    options: &crate::dhfst_tokeniser_writer::TokeniserOptions,
+    verbose: bool,
+    msg: &mut dyn std::io::Write,
+) -> crate::error::Result<Option<crate::dhfst_tokeniser_writer::WrittenTokeniser>> {
+    let mut members = Vec::new();
+    let any = for_each_member(definitions, verbose, msg, |member| {
+        members.push(member);
+        Ok(())
+    })?;
+    if !any {
+        return Ok(None);
+    }
+    crate::dhfst_tokeniser_writer::write_members(&members, options).map(Some)
+}
+
+/// A net of an archive, in optimized lookup.
+pub(crate) struct ArchiveMember {
+    pub(crate) name: String,
+    /// What the header of the archive's first net says of it.
+    pub(crate) properties: BTreeMap<String, String>,
+    pub(crate) net: crate::transducer::Transducer,
+}
+
+/// Hands `write` each net of the archive of `definitions`, TOP first and the
+/// others by name. False, with none handed over, when there is no archive.
+fn for_each_member<B: AlgebraBackend>(
+    definitions: &mut HashMap<String, HfstTransducer<B>>,
+    verbose: bool,
+    msg: &mut dyn std::io::Write,
+    mut write: impl FnMut(ArchiveMember) -> crate::error::Result<()>,
+) -> crate::error::Result<bool> {
     use crate::convert_transducer_format::ConversionFunctions;
 
     let mut timer: clock_t = 0;
@@ -742,12 +788,11 @@ pub fn write_archive<B: AlgebraBackend>(
         Some(&harmonizer_ol), // harmonize with this
     )?;
     drop(top);
-    let mut output_tmp = HfstTransducer::wrap(harmonized_tmp);
-    output_tmp.set_name("TOP");
-    for (k, v) in properties.iter() {
-        output_tmp.set_property(k, v);
-    }
-    outstream.write(&output_tmp)?;
+    write(ArchiveMember {
+        name: "TOP".to_string(),
+        properties,
+        net: harmonized_tmp,
+    })?;
 
     if verbose {
         let duration = (clock() - timer) as f64 / CLOCKS_PER_SEC as f64;
@@ -777,9 +822,11 @@ pub fn write_archive<B: AlgebraBackend>(
             )
         };
         let harmonized_tmp = harmonized_tmp?;
-        let mut output_tmp = HfstTransducer::wrap(harmonized_tmp);
-        output_tmp.set_name(key);
-        outstream.write(&output_tmp)?;
+        write(ArchiveMember {
+            name: key.clone(),
+            properties: BTreeMap::new(),
+            net: harmonized_tmp,
+        })?;
         if verbose {
             let duration = (clock() - timer) as f64 / CLOCKS_PER_SEC as f64;
             let _ = writeln!(msg, "converted in {:.2} seconds", duration);

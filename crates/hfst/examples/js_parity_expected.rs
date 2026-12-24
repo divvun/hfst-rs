@@ -406,5 +406,6 @@ fn describe(dir: &Path, file: String) -> Result<ModelEntry, Failure> {
                 state_count: Some(reader.state_count()),
             }
         }
+        DhfstType::Tokeniser => return Err("a tokeniser is not a speller model".into()),
     })
 }

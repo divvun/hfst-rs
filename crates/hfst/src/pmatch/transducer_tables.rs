@@ -59,10 +59,25 @@ impl PmatchTransducer {
 
         Ok(PmatchTransducer {
             name,
-            transition_table,
-            index_table,
+            tables: NetTables::Optimized(OptimizedTables {
+                transition_table,
+                index_table,
+            }),
             orig_symbol_count,
         })
+    }
+
+    // [spec:hfst:sem:dhfst.tokeniser-runtime]
+    pub(crate) fn new_from_tokeniser(
+        net: TokeniserNet,
+        alphabet: &PmatchAlphabet,
+        name: String,
+    ) -> PmatchTransducer {
+        PmatchTransducer {
+            name,
+            tables: NetTables::Tokeniser(net),
+            orig_symbol_count: alphabet.get_orig_symbol_count(),
+        }
     }
 
     // ctor from vectors
@@ -77,14 +92,88 @@ impl PmatchTransducer {
         let (indices, transitions) = tables.tables();
         PmatchTransducer {
             name,
-            transition_table: EntryTable::of(transitions.as_slice(), |entry, bytes| {
-                entry.write(bytes, true)
-            }),
-            index_table: EntryTable::of(indices.as_slice(), |entry, bytes| {
-                entry.write(bytes, true)
+            tables: NetTables::Optimized(OptimizedTables {
+                transition_table: EntryTable::of(transitions.as_slice(), |entry, bytes| {
+                    entry.write(bytes, true)
+                }),
+                index_table: EntryTable::of(indices.as_slice(), |entry, bytes| {
+                    entry.write(bytes, true)
+                }),
             }),
             orig_symbol_count,
         }
+    }
+
+    // [spec:hfst:def:pmatch.hfst-ol.pmatch-transducer.final-index-fn]
+    // [spec:hfst:sem:pmatch.hfst-ol.pmatch-transducer.final-index-fn]
+    pub fn final_index(&self, i: TransitionTableIndex) -> bool {
+        let Some(tables) = self.optimized() else {
+            return false;
+        };
+        if OptimizedTables::indexes_transition_table(i) {
+            tables.transition_at(i).is_some_and(|t| t.is_final())
+        } else {
+            tables.index_at(i).is_some_and(|e| e.is_final())
+        }
+    }
+
+    /// The optimized-lookup tables, unless the net is a DHFST tokeniser's.
+    pub(crate) fn optimized(&self) -> Option<&OptimizedTables> {
+        match &self.tables {
+            NetTables::Optimized(tables) => Some(tables),
+            NetTables::Tokeniser(_) => None,
+        }
+    }
+}
+
+impl ArcTables for OptimizedTables {
+    type State = TransitionTableIndex;
+    /// The place of the next one in the transition table.
+    type Arcs = TransitionTableIndex;
+
+    fn of(net: &PmatchTransducer) -> &Self {
+        net.optimized()
+            .expect("the nets of an optimized-lookup archive are all in optimized lookup")
+    }
+
+    #[inline]
+    fn start(&self) -> TransitionTableIndex {
+        0
+    }
+
+    #[inline]
+    fn open(&self, state: TransitionTableIndex) -> TransitionTableIndex {
+        state
+    }
+
+    #[inline]
+    fn final_weight(&self, state: TransitionTableIndex) -> Option<Weight> {
+        self.is_final(state).then(|| self.get_weight(state))
+    }
+
+    #[inline]
+    fn arcs(&self, state: TransitionTableIndex, input: SymbolNumber) -> TransitionTableIndex {
+        self.make_transition_table_index(state + 1, input)
+    }
+
+    #[inline]
+    fn next(&self, arcs: &mut TransitionTableIndex) -> Option<TransitionW> {
+        if !Self::is_good(*arcs) {
+            return None;
+        }
+        let arc = self.transition_at(*arcs);
+        *arcs += 1;
+        arc
+    }
+}
+
+impl OptimizedTables {
+    pub(crate) fn transition_count(&self) -> usize {
+        self.transition_table.len()
+    }
+
+    pub(crate) fn transitions(&self) -> impl Iterator<Item = TransitionW> {
+        self.transition_table.iter()
     }
 
     /// The transition entry at `i`, or `None` past the end of the table.
@@ -111,12 +200,6 @@ impl PmatchTransducer {
     #[inline]
     pub(crate) fn index_at(&self, i: TransitionTableIndex) -> Option<TransitionWIndex> {
         self.index_table.get(i)
-    }
-
-    #[inline]
-    pub(crate) fn transition_target(&self, i: TransitionTableIndex) -> TransitionTableIndex {
-        self.transition_at(i)
-            .map_or(NO_TABLE_INDEX, |t| t.get_target())
     }
 
     #[inline]
@@ -162,16 +245,6 @@ impl PmatchTransducer {
             // No entry for this (state, symbol) — the same "nothing to walk"
             // answer `is_good` turns into an immediate stop.
             _ => TRANSITION_TARGET_TABLE_START,
-        }
-    }
-
-    // [spec:hfst:def:pmatch.hfst-ol.pmatch-transducer.final-index-fn]
-    // [spec:hfst:sem:pmatch.hfst-ol.pmatch-transducer.final-index-fn]
-    pub fn final_index(&self, i: TransitionTableIndex) -> bool {
-        if Self::indexes_transition_table(i) {
-            self.transition_at(i).is_some_and(|t| t.is_final())
-        } else {
-            self.index_at(i).is_some_and(|e| e.is_final())
         }
     }
 

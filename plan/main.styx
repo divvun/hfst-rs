@@ -2845,6 +2845,34 @@ children (
                     }
                 )
             }
+
+            {
+                id thfst.dhfst-tokeniser
+                title "DHFST tokenisers (type 3): a pmatch archive whose states borrow repeated arcs from shared rows, written by hfst pmatch2fst -f dhfst and hfst fst2fst -f dhfst --dhfst-type tokeniser, self-checked, and run in place by the pmatch runtime with the same matches as the archive"
+                kind @feat
+                implements {
+                    target-impl (
+                        [spec:hfst:sem:dhfst.tokeniser-layout]
+                        [spec:hfst:sem:dhfst.tokeniser-reader]
+                        [spec:hfst:sem:dhfst.tokeniser-runtime]
+                        [spec:hfst:sem:dhfst.tokeniser-source]
+                        [spec:hfst:sem:dhfst.tokeniser-rows]
+                        [spec:hfst:sem:dhfst.tokeniser-write]
+                        [spec:hfst:sem:dhfst.tokeniser-self-check]
+                        [spec:hfst:sem:dhfst.tokeniser-meta]
+                        [spec:hfst:sem:dhfst.pmatch2fst]
+                    )
+                }
+                deps (dhfst-acceptor)
+                log (
+                    {
+                        at 2026-12-24T19:04:33.459388Z
+                        author "brendan@necessary.nu"
+                        kind @status
+                        text "Todo → Doing (nplan start)"
+                    }
+                )
+            }
         )
     }
 
