@@ -40,17 +40,20 @@ a symbol may stand for more than one spelling, as it does here.
 > boundary, a list, any other sign between the parts of a network) is not one of
 > them, so the same characters in a text are read as text.
 
-> [spec:hfst:sem:pmatch-input.character]
+> [spec:hfst:sem:pmatch-input.character+1]
 > A character is one extended grapheme cluster, and is read as the first of
 > these that applies:
 >
-> 1. the symbol that spells the whole of it, or spells its composed form (NFC);
-> 2. for a carriage return and line feed, the two characters one after the
+> 1. the symbol that spells its composed form (NFC), where that is fewer code
+>    points than the text writes it with;
+> 2. the symbol that spells the whole of it as the text does, or else its
+>    composed form;
+> 3. for a carriage return and line feed, the two characters one after the
 >    other;
-> 3. the symbols that spell it between them, taking the longest at each place,
+> 4. the symbols that spell it between them, taking the longest at each place,
 >    each standing for its own part;
-> 4. the longest symbol that spells its start, standing for the whole of it;
-> 5. a symbol outside the alphabet, standing for the whole of it.
+> 5. the longest symbol that spells its start, standing for the whole of it;
+> 6. a symbol outside the alphabet, standing for the whole of it.
 >
 > So a letter matches however its marks are encoded; a lexicon that writes a
 > letter and its mark as two symbols matches the pair; and a mark, a selector,
@@ -59,7 +62,13 @@ a symbol may stand for more than one spelling, as it does here.
 > A flag or a syllable of conjoining jamo is a symbol, a run of symbols, or
 > outside the alphabet by the same rules.
 
-Case 4 is what upstream does with every character it knows the start of. The
+Case 1 is for the published tokenisers. Their analysers take a letter both ways
+and have a symbol for each, but their pattern for a word outside the lexicon
+lists the composed letters and the bare marks, not the pairs. A letter read as
+its pair would match in the words the analyser knows, and leave every other
+word that holds it unmatched text, which no speller sees.
+
+Case 5 is what upstream does with every character it knows the start of. The
 alternative, reading such marks as unknown symbols of their own, would end a
 word in the middle of a letter: with the published tokenisers it turns a word
 that carries one stray mark into unanalysed text.

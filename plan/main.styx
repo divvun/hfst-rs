@@ -3279,7 +3279,6 @@ children (
                                 [spec:hfst:req:pmatch-input.lossless]
                                 [spec:hfst:sem:pmatch-input.copied-text]
                                 [spec:hfst:sem:pmatch-input.symbols]
-                                [spec:hfst:sem:pmatch-input.character]
                                 [spec:hfst:sem:pmatch-input.modes]
                                 [spec:hfst:sem:pmatch-input.outside-alphabet]
                                 [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.initialize-input-fn+1]
@@ -3330,6 +3329,23 @@ children (
                         log (
                             {
                                 at 2026-12-23T20:10:11.333473Z
+                                author "brendan@necessary.nu"
+                                kind @status
+                                text "Todo → Doing (nplan start)"
+                            }
+                        )
+                    }
+
+                    {
+                        id upstream-bugs.t2.pmatch-decomposed-unknown
+                        title "A word outside the lexicon typed with decomposed letters is no token: the published tokenisers' analysers have a symbol for a letter composed and one for it decomposed, a decomposed letter was read as the second, and their pattern for unknown words lists only the composed letters and the bare marks. Such a word came back as unmatched text, so Northern Sámi's grammar checker marked none of 150 misspelt words typed so. A letter that composes is read as the composed one where the alphabet has it"
+                        kind @fix
+                        implements {
+                            target-impl ([spec:hfst:sem:pmatch-input.character+1])
+                        }
+                        log (
+                            {
+                                at 2026-12-24T11:39:21.111199Z
                                 author "brendan@necessary.nu"
                                 kind @status
                                 text "Todo → Doing (nplan start)"

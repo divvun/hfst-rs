@@ -117,15 +117,18 @@ fn came_back(trips: Vec<Trip>) -> Result<(), String> {
     Ok(())
 }
 
-// [spec:hfst:sem:pmatch-input.character/test]
+// [spec:hfst:sem:pmatch-input.character+1/test]
 // [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.initialize-input-fn+1/test]
 #[test]
 fn a_character_is_read_whole_however_encoded() -> Result<(), String> {
     fn step() -> Vec<Cut> {
-        const CASES: [(&[&str], &str, &str); 12] = [
+        const CASES: [(&[&str], &str, &str); 15] = [
             (&["é"], "é", "é"),
             (&["é"], "e\u{301}", "é"),
             (&["e", "é"], "e\u{301}", "é"),
+            (&["e\u{301}", "é"], "e\u{301}", "é"),
+            (&["e\u{301}", "é"], "é", "é"),
+            (&["\u{387}", "\u{b7}"], "\u{387}", "\u{387}"),
             (&["e\u{301}"], "é", "e\u{301}"),
             (&["а\u{304}", "а"], "а\u{304}", "а\u{304}"),
             (&["\u{1ed}"], "\u{1eb}\u{304}", "\u{1ed}"),
@@ -156,7 +159,7 @@ fn a_character_is_read_whole_however_encoded() -> Result<(), String> {
     cut_as_expected(step())
 }
 
-// [spec:hfst:sem:pmatch-input.character/test]
+// [spec:hfst:sem:pmatch-input.character+1/test]
 // [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.initialize-input-fn+1/test]
 #[test]
 fn a_character_is_read_as_its_parts() -> Result<(), String> {
@@ -183,7 +186,7 @@ fn a_character_is_read_as_its_parts() -> Result<(), String> {
     cut_as_expected(step())
 }
 
-// [spec:hfst:sem:pmatch-input.character/test]
+// [spec:hfst:sem:pmatch-input.character+1/test]
 // [spec:hfst:sem:pmatch.hfst-ol.pmatch-container.initialize-input-fn+1/test]
 #[test]
 fn unknown_marks_stay_with_their_base() -> Result<(), String> {
@@ -217,6 +220,35 @@ fn unknown_marks_stay_with_their_base() -> Result<(), String> {
                 ]
             })
             .collect()
+    }
+    cut_as_expected(step())
+}
+
+// [spec:hfst:sem:pmatch-input.character+1/test]
+#[test]
+fn an_unknown_word_is_matched_however_encoded() -> Result<(), String> {
+    fn step() -> Vec<Cut> {
+        // A lexicon that takes both spellings, and any other word of letters
+        // listed composed.
+        let mut run = compiled(
+            "Define lexicon [{é} | {e\u{301}}] {a} ;\n\
+             Define TOP [lexicon | Lst({aéx})+] LC(Whitespace | #) RC(Whitespace | #) EndTag(w) ;\n",
+        );
+        run.set_single_codepoint_tokenization(true);
+        ["éa xéa", "e\u{301}a xe\u{301}a"]
+            .map(|text| {
+                let words: Vec<&str> = text.split(' ').collect();
+                Cut {
+                    text: text.to_owned(),
+                    expected: vec![
+                        (words[0].to_owned(), Some("éa".to_owned())),
+                        (" ".to_owned(), None),
+                        (words[1].to_owned(), Some("xéa".to_owned())),
+                    ],
+                    found: cut(&mut run, text),
+                }
+            })
+            .into()
     }
     cut_as_expected(step())
 }

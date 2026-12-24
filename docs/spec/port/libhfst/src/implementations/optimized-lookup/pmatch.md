@@ -758,7 +758,7 @@
 > NO_SYMBOL_NUMBER, it is the first symbol and the last, standing for no text.
 > Between them the text is read character by character, or longest symbol first,
 > as single_codepoint_tokenization says
-> ([spec:hfst:sem:pmatch-input.character], [spec:hfst:sem:pmatch-input.modes]).
+> ([spec:hfst:sem:pmatch-input.character+1], [spec:hfst:sem:pmatch-input.modes]).
 > A character the alphabet has no symbol for is numbered past it and kept by the
 > run. No return value.
 >
@@ -1066,7 +1066,7 @@
 > the longest symbol of the alphabet, `@...@` ones among them, or, where none
 > starts, the grapheme cluster there, which is added to the alphabet. This reads
 > a part of the archive and not a text, so it does not follow
-> [spec:hfst:sem:pmatch-input.character].
+> [spec:hfst:sem:pmatch-input.character+1].
 
 > [spec:hfst:def:pmatch.hfst-ol.pmatch-container.try-recurse-fn]
 > bool try_recurse(void)

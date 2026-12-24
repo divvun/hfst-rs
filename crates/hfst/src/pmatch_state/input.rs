@@ -95,7 +95,7 @@ impl PmatchContainer {
     }
 
     /// Reads one grapheme cluster, which starts at `start` in the text.
-    // [spec:hfst:sem:pmatch-input.character]
+    // [spec:hfst:sem:pmatch-input.character+1]
     fn read_character(&mut self, core: &PmatchCore, cluster: &str, start: usize) {
         let end = start + cluster.len();
         let whole = |spelling: &str| {
@@ -103,13 +103,13 @@ impl PmatchContainer {
                 .find(|&(length, _)| length == spelling.len())
                 .map(|(_, symbol)| symbol)
         };
-        if let Some(symbol) = whole(cluster) {
-            return self.read_as(symbol, end);
-        }
         let composed = ComposingNormalizerBorrowed::new_nfc().normalize(cluster);
-        if composed != cluster
-            && let Some(symbol) = whole(&composed)
-        {
+        let spellings = if composed.chars().count() < cluster.chars().count() {
+            [&*composed, cluster]
+        } else {
+            [cluster, &*composed]
+        };
+        if let Some(symbol) = spellings.into_iter().find_map(whole) {
             return self.read_as(symbol, end);
         }
         if cluster == "\r\n" {
